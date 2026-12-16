@@ -1,5 +1,6 @@
 import { Section } from "@/components/section";
 import { career } from "@/data/career";
+import SeasonalText from "@/components/seasonalText";
 
 function Career() {
   return (
@@ -9,6 +10,13 @@ function Career() {
           Career
         </h2>
         <p className="max-w-[34ch] text-soft">From support to software engineering at Capitec.</p>
+        <SeasonalText
+          block
+          className="font-mono text-[13px] text-muted"
+          christmas="Every release a present. Some needed returning."
+          newYear="Resolution: fewer incidents."
+          valentines="A long-term relationship with production."
+        />
       </div>
       <ol className="flex flex-[2_1_520px] flex-col">
         {career.map((entry, index) => (

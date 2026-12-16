@@ -4,11 +4,13 @@ import Work from "@/components/home/work";
 import Writing from "@/components/home/writing";
 import Footer from "@/components/footer";
 import Navbar from "@/components/navbar";
+import SeasonalBanner from "@/components/seasonalBanner";
 
 export default function Home() {
   return (
     <>
       <Navbar />
+      <SeasonalBanner />
       <main id="top">
         <Hero />
         <Writing />

@@ -3,6 +3,7 @@ import Navbar from "@/components/navbar";
 import PostRow from "@/components/blog/postRow";
 import { Blog, blogs } from "@/data/blogs";
 import { Metadata } from "next";
+import SeasonalText from "@/components/seasonalText";
 
 export const metadata: Metadata = {
   title: "Lesedi Molemi | Blog",
@@ -33,6 +34,13 @@ function BlogIndex() {
           <p className="max-w-[56ch] text-[17px] text-soft md:text-xl">
             Breakdowns, experiments and lessons from the things I build.
           </p>
+          <SeasonalText
+            block
+            className="font-mono text-[13px] text-muted"
+            christmas="Best read with something warm and a slice of something festive."
+            newYear="Fresh year, fresh tabs. Pick a post and settle in."
+            valentines="Pick a post. They're all single and ready to mingle."
+          />
         </div>
 
         {groupByYear(blogs).map(([year, posts]) => (
