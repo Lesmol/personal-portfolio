@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import SeasonalText from "@/components/seasonalText";
 
 type NavLink = { label: string; href: string };
 
@@ -37,6 +38,14 @@ function Navbar() {
             lm
           </span>
           <span>lvmolemi</span>
+          <span className="hidden sm:inline-flex">
+            <SeasonalText
+              tagClassName="rounded-full border border-accent px-2 py-0.5 text-[11px] text-accent"
+              christmas="ho ho ho"
+              newYear="happy new year"
+              valentines="be mine"
+            />
+          </span>
         </Link>
 
         <ul className="hidden items-center gap-x-7 font-mono text-sm md:flex">

@@ -18,6 +18,395 @@
   --color-code: #e6e8eb;
 }
 
+/* Seasonal themes: swap the tokens above. Everything that reads them follows.
+   The date logic lives in src/lib/seasonalTheme.ts; layout.tsx sets data-theme. */
+
+:root[data-theme="christmas"] {
+  --color-bg: #0e1712;
+  --color-card: #15231b;
+  --color-figure: #121e17;
+  --color-line: #22362a;
+  --color-line-strong: #34503f;
+  --color-text: #eef1ec;
+  --color-body: #cbd3cc;
+  --color-soft: #b5c0b7;
+  --color-muted: #9aa89d;
+  --color-accent: #ff7077;
+  --color-accent-button: #b8323b;
+  --color-accent-button-hover: #c33e47;
+  --color-on-accent: #ffffff;
+  --color-code: #e8ece7;
+}
+
+:root[data-theme="new-year"] {
+  --color-bg: #0a0d1c;
+  --color-card: #121734;
+  --color-figure: #0f132b;
+  --color-line: #232a52;
+  --color-line-strong: #38417a;
+  --color-text: #eeeffa;
+  --color-body: #c9cce6;
+  --color-soft: #b3b8da;
+  --color-muted: #9a9fc4;
+  --color-accent: #b8a9ff;
+  --color-accent-button: #6249d6;
+  --color-accent-button-hover: #6e57dd;
+  --color-on-accent: #ffffff;
+  --color-code: #e7e8f6;
+}
+
+:root[data-theme="valentines"] {
+  --color-bg: #170b12;
+  --color-card: #24121c;
+  --color-figure: #1f0f17;
+  --color-line: #3a1d2c;
+  --color-line-strong: #572b41;
+  --color-text: #fbeef2;
+  --color-body: #ddc9d1;
+  --color-soft: #c9b0bb;
+  --color-muted: #b09aa4;
+  --color-accent: #ff7fa3;
+  --color-accent-button: #bd2c57;
+  --color-accent-button-hover: #c83a64;
+  --color-on-accent: #ffffff;
+  --color-code: #f6e8ed;
+}
+
+:root[data-theme="womens"] {
+  --color-bg: #22103d;
+  --color-card: #2e1850;
+  --color-figure: #291447;
+  --color-line: #47296f;
+  --color-line-strong: #6740a0;
+  --color-text: #f7f0ff;
+  --color-body: #e0d2f5;
+  --color-soft: #cdb9ea;
+  --color-muted: #b8a0db;
+  --color-accent: #dcbcff;
+  --color-accent-button: #7a3fc2;
+  --color-accent-button-hover: #8749cf;
+  --color-on-accent: #ffffff;
+  --color-code: #f1e8fb;
+}
+
+/* Seasonal accents are light, so white --color-on-accent fails on them. Use the
+   darker button colour behind selected text instead (the default is unchanged). */
+:root[data-theme="christmas"] ::selection,
+:root[data-theme="new-year"] ::selection,
+:root[data-theme="valentines"] ::selection,
+:root[data-theme="womens"] ::selection {
+  background: var(--color-accent-button);
+}
+
+/* Seasonal scenes. Every variant is in the DOM; CSS shows the one that matches
+   <html data-theme>, so there is no client switching and no hydration mismatch. */
+
+.seasonal-art,
+.seasonal-scene,
+.fireworks-canvas,
+.cupid-canvas,
+.st,
+.st-line {
+  display: none;
+}
+
+.seasonal-art {
+  width: 100%;
+  height: auto;
+}
+
+:root[data-theme="christmas"] .art-christmas,
+:root[data-theme="valentines"] .art-valentines {
+  display: block;
+}
+
+:root[data-theme="christmas"] .scene-christmas {
+  display: contents;
+}
+
+:root[data-theme="new-year"] .scene-new-year,
+:root[data-theme="womens"] .scene-womens {
+  display: block;
+}
+
+:root[data-theme="new-year"] .fireworks-canvas,
+:root[data-theme="valentines"] .cupid-canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+:root[data-theme="christmas"] .st-christmas,
+:root[data-theme="new-year"] .st-new-year,
+:root[data-theme="valentines"] .st-valentines {
+  display: inline;
+}
+
+:root[data-theme="christmas"] .st-line,
+:root[data-theme="new-year"] .st-line,
+:root[data-theme="valentines"] .st-line {
+  display: block;
+}
+
+:root[data-theme="christmas"] .st-base,
+:root[data-theme="new-year"] .st-base,
+:root[data-theme="valentines"] .st-base {
+  display: none;
+}
+
+@keyframes seasonal-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes seasonal-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(-1.5deg);
+  }
+}
+
+@keyframes seasonal-wave {
+  0%,
+  100% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+/* Leave room on the right of the hero for the art, only in themes that show it,
+   so the headline never runs underneath it. The art is 300px (340px at xl). */
+@media (min-width: 1024px) {
+  :root[data-theme="christmas"] .hero-art-room,
+  :root[data-theme="valentines"] .hero-art-room {
+    padding-right: 356px;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root[data-theme="christmas"] .hero-art-room,
+  :root[data-theme="valentines"] .hero-art-room {
+    padding-right: 396px;
+  }
+}
+
+/* Christmas: string lights, falling snow, a sleigh that crosses the page. */
+
+.garland {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 36px;
+  display: flex;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 40;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='30'%3E%3Cpath d='M0 3 Q30 30 60 3' fill='none' stroke='%23467a5c' stroke-width='2'/%3E%3C/svg%3E")
+    repeat-x;
+}
+
+.garland span {
+  position: relative;
+  flex: 0 0 60px;
+  height: 100%;
+}
+
+.garland span::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 12px;
+  width: 6px;
+  height: 6px;
+  background: #467a5c;
+  border-radius: 1px;
+}
+
+.garland span::after {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 16px;
+  width: 10px;
+  height: 14px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--bulb);
+  box-shadow: 0 0 12px 3px var(--bulb);
+  animation: seasonal-twinkle 2s ease-in-out infinite;
+}
+
+.garland span:nth-child(4n + 1) {
+  --bulb: #ff5a5f;
+}
+.garland span:nth-child(4n + 2) {
+  --bulb: #ffd166;
+}
+.garland span:nth-child(4n + 3) {
+  --bulb: #5adf8c;
+}
+.garland span:nth-child(4n) {
+  --bulb: #6cb8ff;
+}
+.garland span:nth-child(odd)::after {
+  animation-delay: 0.7s;
+}
+
+.snow {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.snow i {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  animation: seasonal-snow linear infinite;
+}
+
+@keyframes seasonal-snow {
+  0% {
+    transform: translate3d(0, -5vh, 0);
+  }
+  50% {
+    transform: translate3d(26px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 108vh, 0);
+  }
+}
+
+.sleigh {
+  position: fixed;
+  top: 52px;
+  left: 0;
+  width: 220px;
+  pointer-events: none;
+  z-index: 36;
+  transform: translateX(-300px);
+  animation: seasonal-sleigh 38s linear 2s infinite;
+}
+
+.sleigh svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: seasonal-glide 2.4s ease-in-out infinite;
+}
+
+@keyframes seasonal-sleigh {
+  0% {
+    transform: translateX(-300px);
+  }
+  34%,
+  100% {
+    transform: translateX(calc(100vw + 40px));
+  }
+}
+
+@keyframes seasonal-glide {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2deg);
+  }
+  50% {
+    transform: translateY(10px) rotate(2deg);
+  }
+}
+
+.santa-wave {
+  transform-origin: 232px 206px;
+  animation: seasonal-wave 1.5s ease-in-out infinite;
+}
+
+.bubble {
+  animation: seasonal-bob 2.6s ease-in-out infinite;
+}
+
+.art-christmas .lights > * {
+  animation: seasonal-twinkle 2.4s ease-in-out infinite;
+}
+
+.art-christmas .lights > *:nth-child(2n) {
+  animation-delay: 0.6s;
+}
+
+.art-christmas .lights > *:nth-child(3n) {
+  animation-delay: 1.3s;
+}
+
+/* New Year: glitter headline and sparkles. The fireworks are in fireworks.tsx. */
+
+.glitter-text {
+  background: linear-gradient(100deg, #e8cf8f 0%, #fff 18%, #b8a9ff 36%, #e8cf8f 54%, #fff 72%, #ff9ec4 90%, #e8cf8f 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: seasonal-shimmer 5s linear infinite;
+}
+
+@keyframes seasonal-shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.sparkle {
+  position: absolute;
+  color: #fff;
+  opacity: 0;
+  animation: seasonal-sparkle 2.4s ease-in-out infinite;
+}
+
+@keyframes seasonal-sparkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seasonal-art *,
+  .scene-christmas *,
+  .scene-christmas *::after,
+  .scene-new-year * {
+    animation: none !important;
+  }
+
+  .snow,
+  .sleigh {
+    display: none !important;
+  }
+
+  .sparkle {
+    opacity: 0.8;
+  }
+}
+
 html {
   scroll-behavior: smooth;
   background: var(--color-bg);

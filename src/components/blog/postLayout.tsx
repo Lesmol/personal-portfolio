@@ -8,6 +8,7 @@ import { ArrowLeftIcon } from "@/components/icons";
 import { blogs } from "@/data/blogs";
 import { formatDate } from "@/lib/formatDate";
 import { SITE_URL } from "@/lib/site";
+import SeasonalText from "@/components/seasonalText";
 
 type PostLayoutProps = {
   id: string;
@@ -72,6 +73,13 @@ function PostLayout({ id, imgUrl, alt, title, summary, children }: PostLayoutPro
 
           <div className="mt-12 border-t border-line pt-4">
             <CopyLinkButton url={shareUrl} />
+            <SeasonalText
+              block
+              className="mt-2 font-mono text-[13px] text-muted"
+              christmas="Thanks for reading. Now go and eat something festive."
+              newYear="Thanks for reading. Now go and watch the fireworks."
+              valentines="Thanks for reading. You're a keeper."
+            />
           </div>
 
           {next && next.id !== id ? (

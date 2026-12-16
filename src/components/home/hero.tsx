@@ -1,18 +1,33 @@
 import Link from "next/link";
 import { ArrowRightIcon } from "@/components/icons";
+import SeasonalArt from "@/components/seasonalArt";
+import SeasonalText from "@/components/seasonalText";
 import { socialLinks } from "@/data/socials";
 
 const stack = ["Java · Spring Boot", "C# · .NET Core", "AWS · Terraform", "Python", "Rust", "Docker", "React · Next.js · Vite"];
 
 function Hero() {
   return (
-    <section className="mx-auto flex max-w-content flex-col gap-6 px-5 py-14 md:gap-8 md:px-8 md:pt-28 md:pb-24">
+    <section className="hero-art-room relative mx-auto flex max-w-content flex-col gap-6 px-5 py-14 md:gap-8 md:px-8 md:pt-28 md:pb-24">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 right-8 hidden w-[300px] -translate-y-1/2 lg:block xl:w-[340px]"
+      >
+        <SeasonalArt />
+      </div>
       <a
         href="#career"
         className="inline-flex items-start gap-2.5 self-start rounded-[14px] border border-line bg-card px-3.5 py-2.5 font-mono text-xs leading-normal text-body md:items-center md:rounded-full md:py-2 md:text-[13px]"
       >
         <span className="mt-1.25 size-2 shrink-0 rounded-full bg-accent md:mt-0" aria-hidden="true" />
-        <span>Software Engineer: Back-End · working across the stack on the BB App team at Capitec</span>
+        <span>
+          <SeasonalText
+            base="Software Engineer: Back-End · working across the stack on the BB App team at Capitec"
+            christmas="Software Engineer: Back-End · on the nice list at Capitec"
+            newYear="Software Engineer: Back-End · shipping into the new year at Capitec"
+            valentines="Software Engineer: Back-End · in a committed relationship with production at Capitec"
+          />
+        </span>
       </a>
 
       <h1 className="max-w-[14ch] font-display text-[46px] leading-[1.02] font-bold tracking-[-0.03em] md:text-[clamp(44px,7vw,92px)]">

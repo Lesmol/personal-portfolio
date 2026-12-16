@@ -4,6 +4,8 @@ import { Bricolage_Grotesque, IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/goo
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE_URL } from "@/lib/site";
+import { themeInitScript } from "@/lib/seasonalTheme";
+import SeasonalOverlays from "@/components/seasonalOverlays";
 
 // Tailwind exposes these as --font-display / --font-sans / --font-mono.
 const display = Bricolage_Grotesque({
@@ -55,9 +57,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+    // data-theme is set by the inline script before first paint, so the server HTML
+    // and the client attribute differ on purpose.
+    <html
+      lang="en"
+      className={`${display.variable} ${sans.variable} ${mono.variable}`}
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body className="bg-bg font-sans text-text">
-        {children}
+        <SeasonalOverlays />
+        <div className="relative z-10">{children}</div>
         <Analytics />
         <SpeedInsights />
       </body>

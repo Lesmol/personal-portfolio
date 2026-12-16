@@ -2,6 +2,7 @@ import Link from "next/link";
 import PostRow from "@/components/blog/postRow";
 import { Section, SectionHeader } from "@/components/section";
 import { blogs } from "@/data/blogs";
+import SeasonalText from "@/components/seasonalText";
 
 function Writing() {
   const pinned = blogs
@@ -15,6 +16,13 @@ function Writing() {
           All posts →
         </Link>
       </SectionHeader>
+      <SeasonalText
+        block
+        className="font-mono text-[13px] text-muted"
+        christmas="Wrapped up and ready to read."
+        newYear="New year, new posts. Probably."
+        valentines="Posts written with love and far too many commits."
+      />
       <div className="flex flex-col">
         {pinned.map((post) => (
           <PostRow key={post.id} post={post} />
