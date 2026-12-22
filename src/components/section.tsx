@@ -8,7 +8,7 @@ type SectionProps = {
 
 export function Section({ id, className = "", children }: SectionProps) {
   return (
-    <section id={id} className="scroll-mt-4 border-t border-line">
+    <section id={id} className="scroll-mt-17 border-t border-line md:scroll-mt-21">
       <div className={`mx-auto max-w-content px-5 py-14 md:px-8 md:py-22 ${className}`}>
         {children}
       </div>

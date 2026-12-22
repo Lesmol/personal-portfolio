@@ -13,6 +13,19 @@ export interface Blog {
 
 export const blogs: Blog[] = [
   {
+    id: "ai-deep-dives",
+    tag: "AI · LEARNING",
+    readingTime: 6,
+    blogPath: "/blog/ai-deep-dives",
+    date: "2026-12-22",
+    imageAlt: "Ask, read, question it, check it, then build",
+    imageUrl: "/blog/ai-deep-dives/cover.png",
+    summary:
+      "How I use Claude to learn, and how that has helped me build experience across many topics",
+    title: "Deep dives: how I use AI to keep growing as a software engineer",
+    pinned: true,
+  },
+  {
     id: "email-api",
     tag: "JAVA · .NET · AWS",
     readingTime: 11,
