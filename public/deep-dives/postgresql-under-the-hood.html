@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Locks, MVCC and the features every Java engineer should know, with the JPA and Spring code that sits on top of them.">
+<meta name="author" content="Lesedi">
+<title>PostgreSQL Under the Hood</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=JetBrains+Mono:wght@400;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap">
+<style>
+/* Layout: one long-read column (about 68ch) with a sticky contents rail on wide screens; phones get a fold-out contents list */
+*, *::before, *::after { box-sizing: border-box; }
+:root {
+  color-scheme: dark;
+  --ground: #0c1117; --surface: #121922; --surface-2: #18212c; --code-bg: #090e14;
+  --rule: #222d3a; --rule-strong: #34445a;
+  --ink: #dde5ee; --ink-soft: #aab7c6; --ink-mute: #7f8ea0; --code-ink: #d3e1f1;
+  --accent: #7db3ea; --accent-strong: #aed0f4;
+  --accent-tint: rgba(125, 179, 234, 0.13); --accent-tint-2: rgba(125, 179, 234, 0.24);
+  --syn-key: #8fbcef; --syn-str: #b9d39c; --syn-num: #e8b083; --syn-com: #6d7f94;
+  --syn-ann: #d2aaea; --syn-type: #e9c784; --syn-fn: #9fd5dc;
+  --font-display: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Source Serif 4", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --step-0: 1.0625rem; --step-1: 1.25rem;
+  --step-2: clamp(1.6rem, 3.4vw, 2.15rem); --step-3: clamp(2.6rem, 7.2vw, 4.6rem);
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html { background: var(--ground); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0; background: var(--ground); color: var(--ink);
+  font-family: var(--font-body); font-size: var(--step-0); line-height: 1.72;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+img { max-width: 100%; }
+::selection { background: var(--accent-tint-2); color: var(--ink); }
+a { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { color: var(--accent-strong); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.shell { max-width: 1160px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 72px; padding-block: 56px 96px; }
+@media (min-width: 1080px) { .shell { grid-template-columns: 220px minmax(0, 720px); justify-content: center; } }
+.rail { display: none; }
+@media (min-width: 1080px) {
+  .rail { display: block; }
+  .rail nav { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 40px); max-height: calc(100vh - 80px); overflow-y: auto; padding-top: 8px; }
+}
+.toc-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-mute); margin: 0 0 12px 10px; }
+.toc ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 1px; }
+.toc a { display: grid; grid-template-columns: 2.1em 1fr; align-items: baseline; padding: 6px 10px; border-radius: 6px; color: var(--ink-mute); text-decoration: none; font-family: var(--font-display); font-size: 0.9rem; line-height: 1.3; }
+.toc a .n { font-family: var(--font-mono); font-size: 0.7rem; color: var(--rule-strong); font-variant-numeric: tabular-nums; }
+.toc a:hover { color: var(--ink); background: var(--surface); }
+.toc a[aria-current="true"] { color: var(--ink); background: var(--accent-tint); }
+.toc a[aria-current="true"] .n { color: var(--accent); }
+.toc-mobile { margin-top: 32px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+.toc-mobile summary { cursor: pointer; list-style: none; padding: 14px 16px; font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-soft); display: flex; justify-content: space-between; }
+.toc-mobile summary::-webkit-details-marker { display: none; }
+.toc-mobile summary::after { content: "+"; color: var(--accent); }
+.toc-mobile[open] summary::after { content: "−"; }
+.toc-mobile .toc { padding: 0 6px 10px; }
+@media (min-width: 1080px) { .toc-mobile { display: none; } }
+.article { min-width: 0; }
+.hero { padding-bottom: 8px; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+h1 { font-family: var(--font-display); font-weight: 800; font-size: var(--step-3); line-height: 0.98; letter-spacing: -0.035em; margin: 18px 0 20px; text-wrap: balance; font-variation-settings: "opsz" 96; }
+.dek { font-size: var(--step-1); line-height: 1.5; color: var(--ink-soft); max-width: 44ch; margin: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 28px 0 0; padding: 14px 0 0; border-top: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.76rem; color: var(--ink-mute); font-variant-numeric: tabular-nums; }
+.meta b { color: var(--ink-soft); font-weight: 600; }
+.sec { padding-top: 64px; scroll-margin-top: 24px; }
+.sec + .sec { margin-top: 8px; border-top: 1px solid var(--rule); }
+.sec-num { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin: 0; }
+.sec h2 { font-family: var(--font-display); font-weight: 800; font-size: var(--step-2); line-height: 1.12; letter-spacing: -0.02em; margin: 10px 0 22px; text-wrap: balance; }
+.sec h3 { font-family: var(--font-display); font-weight: 600; font-size: 1.24rem; line-height: 1.3; letter-spacing: -0.005em; margin: 40px 0 12px; text-wrap: balance; }
+.sec p, .sec ul, .sec ol { margin: 0 0 18px; }
+.sec p, .sec li { max-width: 68ch; }
+.sec ul, .sec ol { padding-left: 1.3em; }
+.sec li { margin: 6px 0; padding-left: 0.2em; }
+.sec li::marker { color: var(--accent); }
+.sec ol > li::marker { font-family: var(--font-mono); font-size: 0.82em; }
+strong { font-weight: 600; color: var(--ink); }
+em { color: var(--ink); }
+:not(pre) > code { font-family: var(--font-mono); font-size: 0.82em; color: var(--code-ink); background: var(--surface-2); border: 1px solid var(--rule); border-radius: 5px; padding: 0.06em 0.36em; overflow-wrap: anywhere; }
+.table-wrap { overflow-x: auto; margin: 24px 0 28px; border: 1px solid var(--rule); border-radius: 10px; background: var(--surface); }
+table { width: 100%; min-width: 560px; border-collapse: collapse; font-family: var(--font-display); font-size: 0.92rem; line-height: 1.45; }
+th { text-align: left; font-family: var(--font-mono); font-weight: 600; font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); background: var(--surface-2); padding: 11px 14px; border-bottom: 1px solid var(--rule-strong); white-space: nowrap; }
+td { padding: 11px 14px; vertical-align: top; border-top: 1px solid var(--rule); color: var(--ink-soft); }
+tr:first-child td { border-top: 0; }
+td:first-child { color: var(--ink); font-weight: 600; }
+td code { font-size: 0.8em; }
+.mode { display: block; }
+.meter { display: flex; gap: 3px; margin-top: 7px; }
+.meter i { display: block; width: 11px; height: 4px; border-radius: 2px; background: var(--rule-strong); }
+.meter i.on { background: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.code { margin: 24px 0 28px; border: 1px solid var(--rule); border-radius: 10px; background: var(--code-bg); overflow: hidden; }
+.code-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-mute); }
+.copy { font: inherit; letter-spacing: 0.06em; color: var(--ink-soft); background: transparent; border: 1px solid var(--rule-strong); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+.copy:hover { color: var(--ink); border-color: var(--accent); }
+.copy.done { color: var(--accent); border-color: var(--accent); }
+.code pre { margin: 0; padding: 16px 18px; overflow-x: auto; font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.7; color: var(--code-ink); tab-size: 4; }
+.code code { font-family: inherit; }
+.code :is(.k, .kd, .kn, .kr, .kc, .kp) { color: var(--syn-key); }
+.code :is(.kt, .nc, .nn) { color: var(--syn-type); }
+.code :is(.s, .s1, .s2, .se, .sa, .sb, .sc, .sd, .sh, .si, .sx, .ss) { color: var(--syn-str); }
+.code :is(.m, .mi, .mf, .mh, .mo, .il) { color: var(--syn-num); }
+.code :is(.c, .c1, .cm, .cs, .cp, .ch) { color: var(--syn-com); font-style: italic; }
+.code .nd { color: var(--syn-ann); }
+.code :is(.nf, .nb, .bp, .na, .nv) { color: var(--syn-fn); }
+.code :is(.o, .ow, .p) { color: var(--ink-soft); }
+.code :is(.n, .nx, .w) { color: var(--code-ink); }
+.diagram { margin: 28px 0 32px; }
+.diagram-scroll { overflow-x: auto; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); padding: 8px; }
+.diagram svg { display: block; width: 100%; min-width: 620px; height: auto; font-family: var(--font-display); }
+.d-zone { fill: var(--surface-2); stroke: var(--rule-strong); stroke-width: 1.25; }
+.d-group { fill: var(--surface); stroke: var(--rule-strong); stroke-width: 1; stroke-dasharray: 4 4; }
+.d-box { fill: var(--ground); stroke: var(--rule-strong); stroke-width: 1.25; }
+.d-accent { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 1.75; }
+.d-name { fill: var(--ink); font-size: 13.5px; font-weight: 600; }
+.d-line { fill: var(--ink-mute); font-size: 11.5px; }
+.d-zone-label { fill: var(--ink); font-size: 14px; font-weight: 600; }
+.d-group-label { fill: var(--ink-soft); font-size: 12px; font-weight: 600; letter-spacing: 0.02em; }
+.d-edge { fill: var(--ink-mute); font-size: 11.5px; font-family: var(--font-mono); }
+.d-arrows path { fill: none; stroke: var(--ink-mute); stroke-width: 1.25; }
+.d-head { fill: var(--ink-mute); }
+.scroll-hint { display: none; margin: 8px 0 0; font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-mute); }
+@media (max-width: 700px) { .scroll-hint { display: block; } }
+figcaption { margin-top: 12px; font-size: 0.92rem; line-height: 1.5; color: var(--ink-mute); max-width: 68ch; }
+.fig-label { font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-right: 8px; }
+.tasks { list-style: none; padding-left: 0 !important; display: grid; gap: 4px; }
+.tasks li { margin: 0; padding: 0; }
+.tasks label { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.tasks label:hover { border-color: var(--rule-strong); }
+.tasks input { accent-color: var(--accent); width: 18px; height: 18px; margin: 4px 0 0; }
+.tasks li.done span { color: var(--ink-mute); }
+.foot { margin-top: 72px; padding-top: 20px; border-top: 1px solid var(--rule); font-family: var(--font-mono); font-size: 0.74rem; line-height: 1.7; color: var(--ink-mute); }
+.foot p { margin: 0 0 6px; max-width: 80ch; }
+@media (max-width: 520px) {
+  body { font-size: 1rem; }
+  .shell { padding-block: 32px 72px; }
+  .sec { padding-top: 48px; }
+  .code pre { font-size: 0.76rem; padding: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="rail" aria-label="Contents">
+    <nav class="toc">
+      <p class="toc-label">Contents</p>
+      <ol>
+<li><a href="#why"><span class="n">01</span><span>Why the engine matters</span></a></li>
+<li><a href="#architecture"><span class="n">02</span><span>Server architecture</span></a></li>
+<li><a href="#transactions"><span class="n">03</span><span>Transactions and the WAL</span></a></li>
+<li><a href="#mvcc"><span class="n">04</span><span>MVCC</span></a></li>
+<li><a href="#isolation"><span class="n">05</span><span>Isolation levels</span></a></li>
+<li><a href="#table-locks"><span class="n">06</span><span>Table-level locks</span></a></li>
+<li><a href="#row-locks"><span class="n">07</span><span>Row locks and deadlocks</span></a></li>
+<li><a href="#advisory"><span class="n">08</span><span>Advisory locks</span></a></li>
+<li><a href="#jpa-locking"><span class="n">09</span><span>Locking in JPA</span></a></li>
+<li><a href="#monitoring"><span class="n">10</span><span>Seeing locks</span></a></li>
+<li><a href="#indexes"><span class="n">11</span><span>Indexes and the planner</span></a></li>
+<li><a href="#features"><span class="n">12</span><span>Features worth knowing</span></a></li>
+<li><a href="#pooling"><span class="n">13</span><span>Pooling and JPA traps</span></a></li>
+<li><a href="#cheat-sheet"><span class="n">14</span><span>Cheat sheet</span></a></li>
+      </ol>
+    </nav>
+  </aside>
+  <main class="article">
+    <header class="hero">
+      <p class="eyebrow">Database internals for Java engineers</p>
+      <h1>PostgreSQL Under the Hood</h1>
+      <p class="dek">Locks, MVCC and the features every Java engineer should know, with the JPA and Spring code that sits on top of them.</p>
+      <div class="meta">
+        <span><b>Lesedi</b></span>
+        <span>16 Oct 2026</span>
+        <span>About 31 min read</span>
+        <span>Checked against PostgreSQL 18 docs and the 19 RC 1 release notes</span>
+      </div>
+      <details class="toc-mobile">
+        <summary>Contents · 14 parts</summary>
+        <nav class="toc" aria-label="Contents">
+          <ol>
+<li><a href="#why"><span class="n">01</span><span>Why the engine matters</span></a></li>
+<li><a href="#architecture"><span class="n">02</span><span>Server architecture</span></a></li>
+<li><a href="#transactions"><span class="n">03</span><span>Transactions and the WAL</span></a></li>
+<li><a href="#mvcc"><span class="n">04</span><span>MVCC</span></a></li>
+<li><a href="#isolation"><span class="n">05</span><span>Isolation levels</span></a></li>
+<li><a href="#table-locks"><span class="n">06</span><span>Table-level locks</span></a></li>
+<li><a href="#row-locks"><span class="n">07</span><span>Row locks and deadlocks</span></a></li>
+<li><a href="#advisory"><span class="n">08</span><span>Advisory locks</span></a></li>
+<li><a href="#jpa-locking"><span class="n">09</span><span>Locking in JPA</span></a></li>
+<li><a href="#monitoring"><span class="n">10</span><span>Seeing locks</span></a></li>
+<li><a href="#indexes"><span class="n">11</span><span>Indexes and the planner</span></a></li>
+<li><a href="#features"><span class="n">12</span><span>Features worth knowing</span></a></li>
+<li><a href="#pooling"><span class="n">13</span><span>Pooling and JPA traps</span></a></li>
+<li><a href="#cheat-sheet"><span class="n">14</span><span>Cheat sheet</span></a></li>
+          </ol>
+        </nav>
+      </details>
+    </header>
+
+<section class="sec" id="why" aria-labelledby="why-h">
+<p class="sec-num">Part 01</p>
+<h2 id="why-h">Why the engine matters</h2>
+<p>Most production database incidents are not caused by bad SQL syntax. They come from misunderstanding what the engine does when two transactions touch the same data at the same time. A migration that hangs the whole API, a balance that goes negative under load, a table that grows to ten times its real size: each one is a locking, MVCC or connection problem.</p>
+<p>JPA and Spring hide the database on purpose, which is great for productivity and dangerous for correctness. <code>@Transactional</code> and <code>repository.save()</code> look like plain Java, but underneath they open transactions, take locks and hold connections. This article lifts the lid on PostgreSQL so you can reason about what your Java code really asks the database to do.</p>
+<p>The path through the article:</p>
+<ol>
+<li><strong>How Postgres is built</strong>: processes, memory, pages and the write-ahead log.</li>
+<li><strong>How it handles concurrency</strong>: MVCC, isolation levels, and then locks in depth (table, row, advisory, deadlocks).</li>
+<li><strong>How to use that from Java</strong>: optimistic and pessimistic locking in JPA, plus monitoring queries.</li>
+<li><strong>Features worth knowing</strong>: index types, upserts, JSONB, partitioning, LISTEN/NOTIFY, row-level security and more.</li>
+<li><strong>Running it well</strong>: connection pools and the classic JPA performance traps.</li>
+</ol>
+<p>Every SQL snippet runs on a stock PostgreSQL install. A good way to study is to open two <code>psql</code> windows side by side and play both transactions yourself: concurrency only clicks once you have watched one session block on another.</p>
+
+</section>
+<section class="sec" id="architecture" aria-labelledby="architecture-h">
+<p class="sec-num">Part 02</p>
+<h2 id="architecture-h">A tour of a Postgres server</h2>
+<p>PostgreSQL runs one operating-system process per client connection, and all those processes share one block of memory. That single design choice explains why connections are expensive, why pools matter, and why a stuck transaction in one session can hurt everyone.</p>
+<figure class="diagram"><div class="diagram-scroll" tabindex="0" aria-label="Architecture diagram, scrollable"><svg viewBox="0 40 760 640" role="img" aria-labelledby="dgm-t" xmlns="http://www.w3.org/2000/svg"><title id="dgm-t">PostgreSQL server architecture: each client connection is its own backend process, and all backends share one memory pool</title><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="d-head" d="M0 0L10 5L0 10z"/></marker></defs><g><rect class="d-box" x="24" y="56" width="712" height="56" rx="8"/><text class="d-name" x="380" y="80" text-anchor="middle">Spring Boot app with a HikariCP pool</text><text class="d-line" x="380" y="97" text-anchor="middle">Each pooled connection maps to one server process</text></g><rect class="d-zone" x="24" y="136" width="712" height="384" rx="10"/><text class="d-zone-label" x="40" y="160">PostgreSQL server</text><rect class="d-group" x="40" y="272" width="680" height="128" rx="8"/><text class="d-group-label" x="56" y="294">Shared memory, used by every backend</text><rect class="d-group" x="40" y="540" width="456" height="124" rx="8"/><text class="d-group-label" x="56" y="562">Disk</text><g class="d-arrows"><path d="M348 112L348 176" marker-end="url(#arr)"/><path d="M500 112L500 176" marker-end="url(#arr)"/><path d="M652 112L652 176" marker-end="url(#arr)"/><path d="M256 212L280 212" marker-end="url(#arr)"/><path d="M348 248L348 272" marker-end="url(#arr)"/><path d="M500 248L500 272" marker-end="url(#arr)"/><path d="M652 248L652 272" marker-end="url(#arr)"/><path d="M156 384L156 432" marker-end="url(#arr)"/><path d="M380 384L380 432" marker-end="url(#arr)"/><path d="M156 504L156 576" marker-end="url(#arr)"/><path d="M380 504L380 576" marker-end="url(#arr)"/></g><text class="d-edge" x="340" y="128" text-anchor="end">SQL over the wire protocol</text><g><rect class="d-box" x="40" y="176" width="216" height="72" rx="8"/><text class="d-name" x="148.0" y="200" text-anchor="middle">Postmaster</text><text class="d-line" x="148.0" y="216" text-anchor="middle">Listens on port 5432</text><text class="d-line" x="148.0" y="232" text-anchor="middle">Forks a backend per client</text></g><g><rect class="d-box d-accent" x="280" y="176" width="136" height="72" rx="8"/><text class="d-name" x="348.0" y="200" text-anchor="middle">Backend 1</text><text class="d-line" x="348.0" y="216" text-anchor="middle">Runs your SQL</text><text class="d-line" x="348.0" y="232" text-anchor="middle">Own work_mem</text></g><g><rect class="d-box d-accent" x="432" y="176" width="136" height="72" rx="8"/><text class="d-name" x="500.0" y="200" text-anchor="middle">Backend 2</text><text class="d-line" x="500.0" y="216" text-anchor="middle">Runs your SQL</text><text class="d-line" x="500.0" y="232" text-anchor="middle">Own work_mem</text></g><g><rect class="d-box d-accent" x="584" y="176" width="136" height="72" rx="8"/><text class="d-name" x="652.0" y="200" text-anchor="middle">Backend 3</text><text class="d-line" x="652.0" y="216" text-anchor="middle">Runs your SQL</text><text class="d-line" x="652.0" y="232" text-anchor="middle">Own work_mem</text></g><g><rect class="d-box" x="56" y="312" width="200" height="72" rx="8"/><text class="d-name" x="156.0" y="336" text-anchor="middle">Shared buffers</text><text class="d-line" x="156.0" y="352" text-anchor="middle">Cache of 8 KB data pages</text><text class="d-line" x="156.0" y="368" text-anchor="middle">Every read goes through it</text></g><g><rect class="d-box" x="280" y="312" width="200" height="72" rx="8"/><text class="d-name" x="380.0" y="336" text-anchor="middle">WAL buffers</text><text class="d-line" x="380.0" y="352" text-anchor="middle">Change records, flushed</text><text class="d-line" x="380.0" y="368" text-anchor="middle">to disk at COMMIT</text></g><g><rect class="d-box" x="504" y="312" width="200" height="72" rx="8"/><text class="d-name" x="604.0" y="336" text-anchor="middle">Lock table</text><text class="d-line" x="604.0" y="352" text-anchor="middle">Heavyweight locks</text><text class="d-line" x="604.0" y="368" text-anchor="middle">Shown in pg_locks</text></g><g><rect class="d-box" x="56" y="432" width="200" height="72" rx="8"/><text class="d-name" x="156.0" y="456" text-anchor="middle">Checkpointer</text><text class="d-line" x="156.0" y="472" text-anchor="middle">Writes dirty pages</text><text class="d-line" x="156.0" y="488" text-anchor="middle">to the data files</text></g><g><rect class="d-box" x="280" y="432" width="200" height="72" rx="8"/><text class="d-name" x="380.0" y="456" text-anchor="middle">WAL writer</text><text class="d-line" x="380.0" y="472" text-anchor="middle">Flushes WAL buffers</text><text class="d-line" x="380.0" y="488" text-anchor="middle">to the WAL files</text></g><g><rect class="d-box" x="504" y="432" width="200" height="72" rx="8"/><text class="d-name" x="604.0" y="456" text-anchor="middle">Autovacuum</text><text class="d-line" x="604.0" y="472" text-anchor="middle">Removes dead tuples</text><text class="d-line" x="604.0" y="488" text-anchor="middle">Updates statistics</text></g><g><rect class="d-box" x="56" y="576" width="200" height="72" rx="8"/><text class="d-name" x="156.0" y="600" text-anchor="middle">Data files</text><text class="d-line" x="156.0" y="616" text-anchor="middle">Heap pages, indexes</text><text class="d-line" x="156.0" y="632" text-anchor="middle">and TOAST tables</text></g><g><rect class="d-box" x="280" y="576" width="200" height="72" rx="8"/><text class="d-name" x="380.0" y="600" text-anchor="middle">WAL files (pg_wal)</text><text class="d-line" x="380.0" y="616" text-anchor="middle">Replayed after a crash</text><text class="d-line" x="380.0" y="632" text-anchor="middle">Streamed to replicas</text></g></svg></div><p class="scroll-hint">Swipe sideways to see the whole diagram.</p><figcaption><span class="fig-label">Figure 1</span> Each connection is its own process, sharing one memory pool. Background workers move changes from shared memory to disk.</figcaption></figure>
+
+<p>Your app talks to its own backend process; every backend reads and writes through the same shared buffers, WAL buffers and lock table, and background workers move changes to disk.</p>
+<h3>The processes</h3>
+<ul>
+<li><strong>Postmaster</strong>: the parent process. It listens on port 5432 and forks a new <strong>backend</strong> process for every connection that arrives.</li>
+<li><strong>Backends</strong>: one per connection. Your HikariCP pool of 10 connections means 10 backend processes on the server, each costing a few MB of RAM even when idle.</li>
+<li><strong>Background workers</strong>: the checkpointer, background writer, WAL writer, autovacuum launcher and its workers, and (when replicating) WAL sender processes. They keep the database healthy while backends serve queries.</li>
+</ul>
+<h3>The memory</h3>
+<ul>
+<li><strong>Shared buffers</strong>: a cache of 8 KB data pages shared by every backend. A query never reads a table file directly; it pins the page in shared buffers first.</li>
+<li><strong>WAL buffers</strong>: where change records wait before being flushed to the write-ahead log on disk.</li>
+<li><strong>Lock table</strong>: also in shared memory. This is where every heavyweight lock lives, which is why <code>pg_locks</code> can show you all of them from any session.</li>
+<li><strong>work_mem</strong> (per backend, per sort or hash): private memory for sorting and hashing. A query that exceeds it spills to temporary files on disk.</li>
+</ul>
+<h3>How a table is stored</h3>
+<p>A table is a <strong>heap</strong>: an unordered file of 8 KB pages. Each page holds row versions called <strong>tuples</strong>, and each tuple has a hidden header with the transaction IDs that created and deleted it (more on that in the MVCC section). A row's physical address is its <strong>ctid</strong>, a (page, slot) pair you can select:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="n">ctid</span><span class="p">,</span><span class="w"> </span><span class="n">xmin</span><span class="p">,</span><span class="w"> </span><span class="n">xmax</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">account</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mf">3</span><span class="p">;</span></code></pre></figure>
+
+<p>Indexes are separate files that point at ctids. When a row grows past about 2 KB, Postgres compresses its largest values (long text, big JSONB) and, if that is not enough, moves them out of line into a side table called <strong>TOAST</strong>, so a wide row does not blow up the main page.</p>
+<h3>The life of a query</h3>
+<ol>
+<li>The JDBC driver sends SQL over the wire protocol to your backend.</li>
+<li>The <strong>parser</strong> checks syntax and the <strong>analyzer</strong> resolves table and column names.</li>
+<li>The <strong>rewriter</strong> applies rules and expands views.</li>
+<li>The <strong>planner</strong> uses table statistics to pick the cheapest plan: which index, which join order, which join algorithm.</li>
+<li>The <strong>executor</strong> runs the plan, reading pages through shared buffers and taking locks as it goes.</li>
+</ol>
+<p>Hibernate always sends JDBC PreparedStatements, and the pgjdbc driver switches to a server-side prepared statement once the same statement has run 5 times (its prepareThreshold default). From then on Postgres reuses the parsed statement and can often reuse a cached plan too.</p>
+
+</section>
+<section class="sec" id="transactions" aria-labelledby="transactions-h">
+<p class="sec-num">Part 03</p>
+<h2 id="transactions-h">Transactions, the WAL and durability</h2>
+<p>A committed transaction in Postgres survives a power cut because its changes were written to the <strong>write-ahead log (WAL)</strong> before the commit returned. The data pages themselves can be written much later; the WAL is the source of truth.</p>
+<h3>ACID in one paragraph each</h3>
+<ul>
+<li><strong>Atomicity</strong>: all statements in a transaction take effect, or none do. Postgres achieves this cheaply with MVCC: an aborted transaction's row versions are simply never visible.</li>
+<li><strong>Consistency</strong>: constraints (NOT NULL, CHECK, UNIQUE, FOREIGN KEY) hold at every commit.</li>
+<li><strong>Isolation</strong>: concurrent transactions do not see each other's half-finished work. How strictly is set by the isolation level.</li>
+<li><strong>Durability</strong>: once COMMIT returns, the change is on disk in the WAL.</li>
+</ul>
+<h3>How the WAL works</h3>
+<ol>
+<li>Your UPDATE changes a page in shared buffers (now a <strong>dirty page</strong>) and appends a WAL record describing the change.</li>
+<li>On COMMIT, the WAL is flushed to disk with <code>fsync</code>. This is the only disk write the commit waits for.</li>
+<li>Later, the <strong>checkpointer</strong> writes dirty data pages to the table files. After a checkpoint, older WAL is no longer needed for crash recovery.</li>
+<li>After a crash, Postgres replays WAL from the last checkpoint and arrives at exactly the committed state.</li>
+</ol>
+<p>The same WAL stream feeds <strong>streaming replication</strong> (replicas replay it) and <strong>point-in-time recovery</strong> (backups plus archived WAL let you restore to any second).</p>
+<p>One setting worth knowing: <code>synchronous_commit = off</code> lets COMMIT return before the WAL flush. You can lose the last few hundred milliseconds of commits on a crash, but the database never corrupts. It is a valid trade for things like analytics events, and you can set it per transaction: <code>SET LOCAL synchronous_commit = off;</code>.</p>
+<h3>Every statement is a transaction</h3>
+<p>Without an explicit BEGIN, each statement runs in its own transaction (autocommit). JDBC behaves the same way until you call <code>setAutoCommit(false)</code>. Spring's <code>@Transactional</code> does exactly that for you:</p>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="nd">@Service</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">TransferService</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">AccountRepository</span><span class="w"> </span><span class="n">accounts</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Transactional</span><span class="w"> </span><span class="c1">// BEGIN on entry, COMMIT on return, ROLLBACK on RuntimeException</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">transfer</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">fromId</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">toId</span><span class="p">,</span><span class="w"> </span><span class="n">BigDecimal</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Account</span><span class="w"> </span><span class="n">from</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">accounts</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">fromId</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">();</span>
+<span class="w">        </span><span class="n">Account</span><span class="w"> </span><span class="kd">to</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">accounts</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">toId</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">();</span>
+<span class="w">        </span><span class="n">from</span><span class="p">.</span><span class="na">debit</span><span class="p">(</span><span class="n">amount</span><span class="p">);</span>
+<span class="w">        </span><span class="kd">to</span><span class="p">.</span><span class="na">credit</span><span class="p">(</span><span class="n">amount</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// No save() needed: Hibernate's dirty checking flushes UPDATEs before COMMIT</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></figure>
+
+<p>Things that surprise students:</p>
+<ul>
+<li><strong>Checked exceptions do not roll back</strong> by default. Use <code>@Transactional(rollbackFor = Exception.class)</code> if you need that.</li>
+<li><strong>Self-invocation skips the proxy.</strong> Calling a <code>@Transactional</code> method from another method in the same class starts no transaction.</li>
+<li><strong>The connection is held for the whole method.</strong> An HTTP call to another service inside <code>@Transactional</code> keeps a database connection (and any locks taken) busy for the full network round trip.</li>
+<li><strong><code>@Transactional(readOnly = true)</code></strong> makes Hibernate skip dirty checking (flush mode MANUAL) and makes pgjdbc start the transaction with BEGIN READ ONLY. It does not route anything to a replica by itself; that needs a routing DataSource you configure. Use it on query-only service methods.</li>
+<li><strong>Savepoints</strong>: Postgres aborts the whole transaction after any error. <code>Propagation.NESTED</code> uses SQL savepoints to recover from one failed statement, but only for JDBC-level code such as JdbcTemplate. JpaTransactionManager disables it by default, because rolling back to a savepoint does not undo entity changes held in the JPA persistence context.</li>
+</ul>
+
+</section>
+<section class="sec" id="mvcc" aria-labelledby="mvcc-h">
+<p class="sec-num">Part 04</p>
+<h2 id="mvcc-h">MVCC: readers never block writers</h2>
+<p>Postgres never overwrites a row in place. An UPDATE writes a brand-new version of the row and marks the old one as expired, so readers keep seeing the old version until they are allowed to see the new one. This is <strong>Multi-Version Concurrency Control</strong>, and its headline promise is: <strong>reads never block writes, and writes never block reads.</strong> Ordinary reads and writes only wait when two transactions write the same row or insert the same unique key.</p>
+<h3>xmin, xmax and the transaction ID</h3>
+<p>Every transaction that writes gets a 32-bit <strong>transaction ID (XID)</strong>. Every tuple stores two of them in its header:</p>
+<ul>
+<li><strong>xmin</strong>: the XID that created this version.</li>
+<li><strong>xmax</strong>: the XID that deleted or replaced it (0 while it is live). It is also set when a row is locked with <code>SELECT ... FOR UPDATE</code>.</li>
+</ul>
+<p>Try it in <code>psql</code>:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">demo</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">int</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="nb">text</span><span class="p">);</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">demo</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mf">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'a'</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">ctid</span><span class="p">,</span><span class="w"> </span><span class="n">xmin</span><span class="p">,</span><span class="w"> </span><span class="n">xmax</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">demo</span><span class="p">;</span><span class="w">   </span><span class="c1">-- (0,1)  xmin=1000  xmax=0  'a'</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">demo</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'b'</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">ctid</span><span class="p">,</span><span class="w"> </span><span class="n">xmin</span><span class="p">,</span><span class="w"> </span><span class="n">xmax</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">demo</span><span class="p">;</span><span class="w">   </span><span class="c1">-- (0,2)  xmin=1001  xmax=0  'b'</span></code></pre></figure>
+
+<p>The ctid moved from (0,1) to (0,2): the update wrote a second tuple. The old tuple (0,1) still sits in the page with xmax = 1001; you just can no longer see it.</p>
+<h3>Snapshots decide what you see</h3>
+<p>When a statement (or transaction, depending on isolation level) starts, it takes a <strong>snapshot</strong>: the list of transactions that were still in progress at that moment. A tuple is visible to you when its xmin committed before your snapshot and its xmax is either empty, aborted, or not yet committed in your snapshot. That rule alone gives you consistent reads with no read locks at all.</p>
+<h3>The bill: dead tuples and VACUUM</h3>
+<p>Old versions that no running transaction can see any more are <strong>dead tuples</strong>. They waste space and slow scans until <strong>VACUUM</strong> marks their space reusable. <strong>Autovacuum</strong> does this in the background, triggered when dead rows exceed roughly 20% of a table (the default <code>autovacuum_vacuum_scale_factor</code> is 0.2, plus a base of 50 rows; PostgreSQL 18 adds autovacuum_vacuum_max_threshold so very large tables do not have to wait for 20%).</p>
+<p>Three consequences every backend engineer should know:</p>
+<ul>
+<li><strong>Bloat</strong>: a table with heavy UPDATE traffic grows beyond its real data size. Plain VACUUM makes space reusable but rarely shrinks the file. <code>VACUUM FULL</code> shrinks it but takes an ACCESS EXCLUSIVE lock (the table is unusable while it runs); the <code>pg_repack</code> extension does it online, and PostgreSQL 19 adds a built-in REPACK (CONCURRENTLY) command for the same job.</li>
+<li><strong>Long transactions block cleanup</strong>: VACUUM cannot remove a version that any open snapshot might still need. One forgotten <code>idle in transaction</code> session from a bug in your app can make every table bloat. Set <code>idle_in_transaction_session_timeout</code> to kill those sessions.</li>
+<li><strong>HOT updates</strong>: if an UPDATE changes no indexed column and the page has free room, Postgres writes a <strong>Heap-Only Tuple</strong> and skips updating the indexes. Avoid indexing columns you update constantly (like <code>last_seen_at</code>) and consider a lower <code>fillfactor</code> on hot tables to leave room.</li>
+</ul>
+<h3>Transaction ID wraparound</h3>
+<p>XIDs are 32 bits, so the counter wraps after about 4 billion transactions, and "older than" comparisons only work within a window of about 2 billion. To keep "older than" comparisons meaningful, VACUUM <strong>freezes</strong> old tuples, marking them as visible to everyone forever. If freezing falls too far behind, Postgres eventually refuses new writes to protect your data. Monitor it:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="n">relname</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">(</span><span class="n">relfrozenxid</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">xid_age</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_class</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">relkind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'r'</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">xid_age</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mf">10</span><span class="p">;</span></code></pre></figure>
+
+<p>An age approaching 200 million is when autovacuum starts aggressive anti-wraparound runs; well past a billion is an emergency.</p>
+
+</section>
+<section class="sec" id="isolation" aria-labelledby="isolation-h">
+<p class="sec-num">Part 05</p>
+<h2 id="isolation-h">Isolation levels and the anomalies they prevent</h2>
+<p>Postgres defaults to <strong>Read Committed</strong>, which takes a fresh snapshot for every statement. That is fast and fine for most code, but it does not protect a read-then-write sequence in Java. Knowing exactly which anomalies each level allows is how you decide when you need a lock or a stricter level.</p>
+<h3>The anomalies</h3>
+<ul>
+<li><strong>Dirty read</strong>: you see another transaction's uncommitted change. Impossible in Postgres at any level.</li>
+<li><strong>Non-repeatable read</strong>: you read a row twice in one transaction and get different values because someone committed in between.</li>
+<li><strong>Phantom read</strong>: you run the same <code>WHERE</code> twice and get a different set of rows.</li>
+<li><strong>Lost update</strong>: two transactions read the same value, both compute a new one in application code, and the second write silently overwrites the first.</li>
+<li><strong>Write skew</strong>: two transactions read overlapping data, each makes a decision based on it, and they write <em>different</em> rows. Each write is fine alone; together they break a rule.</li>
+</ul>
+<h3>What each level guarantees in Postgres</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Snapshot taken</th>
+<th>Non-repeatable read</th>
+<th>Phantom</th>
+<th>Lost update</th>
+<th>Write skew</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Read Committed (default)</td>
+<td>Per statement</td>
+<td>Possible</td>
+<td>Possible</td>
+<td>Possible in app code</td>
+<td>Possible</td>
+</tr>
+<tr>
+<td>Repeatable Read</td>
+<td>Once, at first statement</td>
+<td>Prevented</td>
+<td>Prevented</td>
+<td>Prevented (error 40001)</td>
+<td>Possible</td>
+</tr>
+<tr>
+<td>Serializable</td>
+<td>Once, plus conflict tracking</td>
+<td>Prevented</td>
+<td>Prevented</td>
+<td>Prevented</td>
+<td>Prevented (error 40001)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Read Uncommitted is accepted as syntax but behaves exactly like Read Committed. Postgres's Repeatable Read is stronger than the SQL standard requires, because it is true snapshot isolation and blocks phantoms too.</p>
+<h3>Lost update: the bug in your service layer</h3>
+<p>This looks correct and is broken under Read Committed:</p>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="nd">@Transactional</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">withdraw</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">BigDecimal</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Account</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repo</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">();</span><span class="w">      </span><span class="c1">// SELECT balance = 100</span>
+<span class="w">    </span><span class="n">a</span><span class="p">.</span><span class="na">setBalance</span><span class="p">(</span><span class="n">a</span><span class="p">.</span><span class="na">getBalance</span><span class="p">().</span><span class="na">subtract</span><span class="p">(</span><span class="n">amount</span><span class="p">));</span><span class="w">     </span><span class="c1">// computed in Java</span>
+<span class="p">}</span><span class="w">                                                       </span><span class="c1">// UPDATE balance = 90</span></code></pre></figure>
+
+<p>Two concurrent withdrawals of 10 both read 100 and both write 90. One withdrawal vanishes. Four fixes, from simplest:</p>
+<ol>
+<li><strong>Let the database do the arithmetic</strong>: <code>UPDATE account SET balance = balance - :amt WHERE id = :id AND balance &gt;= :amt</code>. The row lock serialises the two updates, and Read Committed re-evaluates the <code>WHERE</code> against the newest version after waiting.</li>
+<li><strong>Optimistic locking</strong> with a <code>@Version</code> column (see the JPA section).</li>
+<li><strong>Pessimistic locking</strong> with <code>SELECT ... FOR UPDATE</code> before reading.</li>
+<li><strong>Repeatable Read</strong>: the second writer gets <code>ERROR: could not serialize access due to concurrent update</code> and must retry.</li>
+</ol>
+<h3>Write skew: what only Serializable catches</h3>
+<p>Classic example: a hospital rule says at least one doctor must be on call. Alice and Bob are both on call and both request leave at the same moment. Each transaction runs <code>SELECT count(*) FROM on_call WHERE shift = 1</code> and sees 2, so each removes only its own row. Both commit and nobody is on call.</p>
+<p>Under Serializable, Postgres uses <strong>Serializable Snapshot Isolation (SSI)</strong>. It tracks read/write dependencies with lightweight <strong>predicate locks</strong> (shown as SIReadLock in <code>pg_locks</code>; they never block anyone) and aborts one transaction if the pattern could not have happened in any serial order.</p>
+<h3>Setting the level from Java, and retrying</h3>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="nd">@Service</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LeaveService</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="nd">@Transactional</span><span class="p">(</span><span class="n">isolation</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Isolation</span><span class="p">.</span><span class="na">SERIALIZABLE</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">requestLeave</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">doctorId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">shift</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">...</span><span class="w"> </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="nd">@Service</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">LeaveFacade</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kd">final</span><span class="w"> </span><span class="n">LeaveService</span><span class="w"> </span><span class="n">leaveService</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">LeaveFacade</span><span class="p">(</span><span class="n">LeaveService</span><span class="w"> </span><span class="n">leaveService</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">leaveService</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">leaveService</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="c1">// Spring Framework 7 built-in retry (enable with @EnableResilientMethods)</span>
+<span class="w">    </span><span class="c1">// maxRetries = 3 means up to 4 attempts in total</span>
+<span class="w">    </span><span class="nd">@Retryable</span><span class="p">(</span><span class="n">includes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ConcurrencyFailureException</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">maxRetries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">delay</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">requestLeave</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">doctorId</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">shift</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">leaveService</span><span class="p">.</span><span class="na">requestLeave</span><span class="p">(</span><span class="n">doctorId</span><span class="p">,</span><span class="w"> </span><span class="n">shift</span><span class="p">);</span><span class="w"> </span><span class="c1">// each attempt is a brand-new transaction</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span></code></pre></figure>
+
+<p>Serialization failures surface as SQLSTATE <strong>40001</strong> (deadlocks are <strong>40P01</strong>), which Spring translates into subclasses of <code>ConcurrencyFailureException</code>. Put the retry on a separate bean that calls the transactional method, so every attempt starts a completely new transaction instead of retrying inside the failed one. The example uses the <code>@Retryable</code> built into Spring Framework 7; on Spring 6 the separate Spring Retry library offers the same idea with different attribute names (<code>retryFor</code>, <code>maxAttempts</code>). Code at Repeatable Read or Serializable is only correct if every caller is prepared to retry.</p>
+
+</section>
+<section class="sec" id="table-locks" aria-labelledby="table-locks-h">
+<p class="sec-num">Part 06</p>
+<h2 id="table-locks-h">Locks I: table-level locks and why migrations take down production</h2>
+<p>Every statement takes a lock on each table it touches, even a plain SELECT. These <strong>heavyweight locks</strong> live in the shared lock table, are held until the transaction ends, and come in eight modes. Most of them never conflict with each other, which is why you rarely notice them, until a schema change asks for the strongest one.</p>
+<h3>The eight modes</h3>
+<p>Ordered from weakest to strongest. "Conflicts with" means a request in this mode waits if another transaction holds one of those modes.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode · strength</th>
+<th>Taken by</th>
+<th>Conflicts with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="mode">ACCESS SHARE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 1 of 8</span></td>
+<td>SELECT</td>
+<td>ACCESS EXCLUSIVE only</td>
+</tr>
+<tr>
+<td><span class="mode">ROW SHARE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 2 of 8</span></td>
+<td>SELECT ... FOR UPDATE / FOR SHARE</td>
+<td>EXCLUSIVE, ACCESS EXCLUSIVE</td>
+</tr>
+<tr>
+<td><span class="mode">ROW EXCLUSIVE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 3 of 8</span></td>
+<td>INSERT, UPDATE, DELETE, MERGE</td>
+<td>SHARE and everything stronger</td>
+</tr>
+<tr>
+<td><span class="mode">SHARE UPDATE EXCLUSIVE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 4 of 8</span></td>
+<td>VACUUM, ANALYZE, CREATE INDEX CONCURRENTLY, ALTER TABLE ... VALIDATE CONSTRAINT</td>
+<td>Itself and everything stronger</td>
+</tr>
+<tr>
+<td><span class="mode">SHARE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 5 of 8</span></td>
+<td>CREATE INDEX (without CONCURRENTLY)</td>
+<td>ROW EXCLUSIVE, SHARE UPDATE EXCLUSIVE and everything stronger than SHARE</td>
+</tr>
+<tr>
+<td><span class="mode">SHARE ROW EXCLUSIVE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="sr">Strength 6 of 8</span></td>
+<td>CREATE TRIGGER, ALTER TABLE ... ADD FOREIGN KEY</td>
+<td>ROW EXCLUSIVE and everything stronger</td>
+</tr>
+<tr>
+<td><span class="mode">EXCLUSIVE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="sr">Strength 7 of 8</span></td>
+<td>REFRESH MATERIALIZED VIEW CONCURRENTLY</td>
+<td>Everything except ACCESS SHARE</td>
+</tr>
+<tr>
+<td><span class="mode">ACCESS EXCLUSIVE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="sr">Strength 8 of 8</span></td>
+<td>DROP, TRUNCATE, most ALTER TABLE, VACUUM FULL, CLUSTER, REFRESH MATERIALIZED VIEW, LOCK TABLE</td>
+<td>Everything, including plain SELECT</td>
+</tr>
+</tbody>
+</table></div>
+<p>The names are historical and confusing ("ROW EXCLUSIVE" is a <em>table</em> lock). Learn them by what they do: reads and writes coexist happily; index builds block writes; most DDL blocks everything.</p>
+<h3>The lock queue: how one ALTER freezes your API</h3>
+<p>Locks are granted in order. A request that has to wait joins a queue, and <strong>everything behind it waits too, even requests that would not conflict with the current holder.</strong></p>
+<ol>
+<li>A reporting query runs <code>SELECT</code> on <code>orders</code> for 5 minutes (holds ACCESS SHARE).</li>
+<li>Your deploy runs <code>ALTER TABLE orders ADD COLUMN note text;</code>. That needs ACCESS EXCLUSIVE, so it waits.</li>
+<li>Every new <code>SELECT</code> on <code>orders</code> from your API queues behind the ALTER. Within seconds the connection pool is exhausted and the service is down.</li>
+</ol>
+<p>The ALTER itself would take a millisecond. The outage comes from the wait. The fix is to give up quickly and retry:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SET</span><span class="w"> </span><span class="n">lock_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'3s'</span><span class="p">;</span>
+<span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">note</span><span class="w"> </span><span class="nb">text</span><span class="p">;</span>
+<span class="c1">-- fails fast with "canceling statement due to lock timeout" instead of blocking traffic</span></code></pre></figure>
+
+<h3>Migration patterns that avoid long locks</h3>
+<ul>
+<li><strong>Indexes</strong>: use <code>CREATE INDEX CONCURRENTLY</code>. It takes longer and cannot run inside a transaction block, so configure that migration to run outside one (Flyway: a script config with <code>executeInTransaction=false</code>; Liquibase: <code>runInTransaction="false"</code>). If it fails it leaves an INVALID index you must drop.</li>
+<li><strong>New column with a default</strong>: since PostgreSQL 11 a constant default is metadata-only and instant. A volatile default like <code>clock_timestamp()</code> or <code>gen_random_uuid()</code> still rewrites the whole table.</li>
+<li><strong>Foreign keys</strong>: add with <code>NOT VALID</code> (a brief SHARE ROW EXCLUSIVE lock on both tables, no scan), then <code>VALIDATE CONSTRAINT</code> in a separate step (scans under SHARE UPDATE EXCLUSIVE, which allows reads and writes).</li>
+<li><strong>NOT NULL on a big table</strong>: add <code>CHECK (col IS NOT NULL) NOT VALID</code>, validate it, then <code>SET NOT NULL</code>. Postgres uses the validated check to skip the full scan. On PostgreSQL 18 and later you can instead add the NOT NULL constraint itself as NOT VALID and validate it in a later step.</li>
+<li><strong>Changing a column type</strong> usually rewrites the table under ACCESS EXCLUSIVE. Prefer adding a new column, backfilling in batches, and switching over.</li>
+<li><strong>Renames and drops</strong> are instant for the database but break any running app version still using the old name. Deploy code that tolerates both first (the expand-and-contract pattern).</li>
+</ul>
+
+</section>
+<section class="sec" id="row-locks" aria-labelledby="row-locks-h">
+<p class="sec-num">Part 07</p>
+<h2 id="row-locks-h">Locks II: row-level locks, SKIP LOCKED and deadlocks</h2>
+<p>Row locks are what make two writers on the same row take turns. Postgres stores them <strong>in the tuple header itself</strong> (by setting xmax), not in the shared lock table, so you can lock a million rows without running out of lock memory. When several transactions share a row lock, Postgres records them in a structure called a <strong>MultiXact</strong>.</p>
+<h3>The four row-lock modes</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mode · strength</th>
+<th>Taken by</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><span class="mode">FOR KEY SHARE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class=""></i><i class=""></i><i class=""></i></span><span class="sr">Strength 1 of 4</span></td>
+<td>Foreign-key checks on the parent row</td>
+<td>FOR UPDATE only</td>
+</tr>
+<tr>
+<td><span class="mode">FOR SHARE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class=""></i><i class=""></i></span><span class="sr">Strength 2 of 4</span></td>
+<td><code>SELECT ... FOR SHARE</code></td>
+<td>FOR NO KEY UPDATE, FOR UPDATE</td>
+</tr>
+<tr>
+<td><span class="mode">FOR NO KEY UPDATE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class=""></i></span><span class="sr">Strength 3 of 4</span></td>
+<td>Plain UPDATE that does not change a key column; <code>SELECT ... FOR NO KEY UPDATE</code></td>
+<td>FOR SHARE, FOR NO KEY UPDATE, FOR UPDATE</td>
+</tr>
+<tr>
+<td><span class="mode">FOR UPDATE</span><span class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="sr">Strength 4 of 4</span></td>
+<td>DELETE, UPDATE of a unique or primary key column; <code>SELECT ... FOR UPDATE</code></td>
+<td>All four</td>
+</tr>
+</tbody>
+</table></div>
+<p>The KEY variants exist so that foreign keys stay cheap. Inserting an <code>order_line</code> checks its parent <code>order</code> with FOR KEY SHARE, which does not block a concurrent UPDATE of the order's status. It would block only if someone tried to delete the order or change its id.</p>
+<p>Plain SELECTs are never blocked by row locks, thanks to MVCC. Inserts usually are not either, with one exception: inserting a child row waits if its parent row is held FOR UPDATE, because the foreign-key check needs FOR KEY SHARE on the parent.</p>
+<h3>Waiting, NOWAIT and lock_timeout</h3>
+<p>By default a transaction that hits a locked row waits until the holder commits or rolls back. Internally it is waiting on the holder's transaction ID, which is why a row-lock wait shows up in <code>pg_locks</code> as a <code>transactionid</code> lock. You can choose not to wait:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">seat</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">42</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">NOWAIT</span><span class="p">;</span><span class="w">  </span><span class="c1">-- error 55P03 immediately if locked</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">lock_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'2s'</span><span class="p">;</span><span class="w">                        </span><span class="c1">-- or wait at most 2 seconds</span></code></pre></figure>
+
+<h3>SKIP LOCKED: a job queue in plain SQL</h3>
+<p><code>SKIP LOCKED</code> silently skips rows another transaction has locked. That turns a table into a safe, concurrent work queue where many workers never fight over the same job:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">WITH</span><span class="w"> </span><span class="k">next</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">job</span>
+<span class="w">  </span><span class="k">WHERE</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'PENDING'</span>
+<span class="w">  </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span>
+<span class="w">  </span><span class="k">LIMIT</span><span class="w"> </span><span class="mf">10</span>
+<span class="w">  </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SKIP</span><span class="w"> </span><span class="k">LOCKED</span>
+<span class="p">)</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">job</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'RUNNING'</span><span class="p">,</span><span class="w"> </span><span class="n">started_at</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
+<span class="k">FROM</span><span class="w"> </span><span class="k">next</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">job</span><span class="mf">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">next</span><span class="mf">.</span><span class="n">id</span>
+<span class="k">RETURNING</span><span class="w"> </span><span class="n">job</span><span class="mf">.</span><span class="o">*</span><span class="p">;</span></code></pre></figure>
+
+<p>The same pattern powers the <strong>transactional outbox</strong>: write your business row and an outbox event in one transaction, then a poller claims outbox rows with SKIP LOCKED and publishes them to Kafka. From Spring Data JPA:</p>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">JobRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">JpaRepository</span><span class="o">&lt;</span><span class="n">Job</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="nd">@Lock</span><span class="p">(</span><span class="n">LockModeType</span><span class="p">.</span><span class="na">PESSIMISTIC_WRITE</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@QueryHints</span><span class="p">(</span><span class="nd">@QueryHint</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"jakarta.persistence.lock.timeout"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"-2"</span><span class="p">))</span><span class="w"> </span><span class="c1">// -2 = SKIP LOCKED in Hibernate</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Job</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findTop10ByStatusOrderByCreatedAt</span><span class="p">(</span><span class="n">JobStatus</span><span class="w"> </span><span class="n">status</span><span class="p">);</span>
+<span class="p">}</span></code></pre></figure>
+
+<p>Hibernate reads a lock timeout of <code>-2</code> as SKIP LOCKED and <code>0</code> as NOWAIT. If you prefer to be explicit, a native query with <code>FOR UPDATE SKIP LOCKED</code> works just as well. Call the repository method from a service method annotated with @Transactional: Spring Data query methods do not start a transaction of their own, and the locks last until that transaction commits.</p>
+<h3>Deadlocks</h3>
+<p>A deadlock is a cycle: transaction A holds row 1 and wants row 2, while B holds row 2 and wants row 1. Neither can ever proceed. The classic trigger is two opposite transfers running at the same time:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Transaction A (transfer 1 → 2)</th>
+<th>Transaction B (transfer 2 → 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t1</td>
+<td>Locks account 1</td>
+<td>Locks account 2</td>
+</tr>
+<tr>
+<td>t2</td>
+<td>Waits for account 2</td>
+<td>Waits for account 1</td>
+</tr>
+<tr>
+<td>t3</td>
+<td>(keeps waiting)</td>
+<td>Aborted with ERROR 40P01 (Postgres may pick either transaction as the victim)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Postgres does not check for cycles on every wait, since that would be expensive. A waiting backend runs the deadlock detector only after <code>deadlock_timeout</code> (1 second by default), then aborts one victim. That means every deadlock costs you at least a second of latency before it resolves.</p>
+<p>How to avoid them:</p>
+<ul>
+<li><strong>Lock in a consistent order.</strong> Sort the ids and lock the lowest first: <code>SELECT * FROM account WHERE id IN (1, 2) ORDER BY id FOR UPDATE;</code>. Both transfers now queue on account 1 and no cycle can form.</li>
+<li><strong>Keep transactions short</strong> and do slow work (HTTP calls, file I/O) outside them.</li>
+<li><strong>Batch updates in a stable order.</strong> Two bulk UPDATEs touching overlapping rows in different orders are a common hidden source.</li>
+<li><strong>Treat 40P01 like 40001</strong>: retry the whole transaction. Deadlocks under real concurrency are rare but never impossible.</li>
+</ul>
+
+</section>
+<section class="sec" id="advisory" aria-labelledby="advisory-h">
+<p class="sec-num">Part 08</p>
+<h2 id="advisory-h">Advisory locks: a distributed mutex you already have</h2>
+<p>Advisory locks are locks on an arbitrary 64-bit number that you choose. Postgres attaches no meaning to them; it just guarantees that only one session holds a given key exclusively. That makes them a free distributed mutex for anything your application instances need to coordinate, without Redis or ZooKeeper.</p>
+<h3>Two flavours</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Scope</th>
+<th>Released when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pg_advisory_xact_lock(key)</code></td>
+<td>Transaction</td>
+<td>Automatically at COMMIT or ROLLBACK</td>
+</tr>
+<tr>
+<td><code>pg_advisory_lock(key)</code></td>
+<td>Session (connection)</td>
+<td>Only by <code>pg_advisory_unlock(key)</code> or disconnect</td>
+</tr>
+</tbody>
+</table></div>
+<p>Each has a <code>try</code> variant (<code>pg_try_advisory_xact_lock</code>) that returns <code>true</code> or <code>false</code> immediately instead of waiting, and a <code>_shared</code> variant for reader/writer patterns.</p>
+<h3>Typical uses</h3>
+<ul>
+<li><strong>Only one instance runs a scheduled job.</strong> Three pods all fire a nightly report at 02:00; the one that wins <code>pg_try_advisory_xact_lock(hashtext('nightly-report'))</code> runs it, the others skip.</li>
+<li><strong>Serialising work per business key</strong> without a row to lock, such as "only one statement generation per customer at a time": lock on the customer id.</li>
+<li><strong>Migration tools.</strong> Flyway and Liquibase use this mechanism (or a lock table) so that two app instances starting together do not both run migrations.</li>
+</ul>
+<h3>From Java</h3>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="nd">@Transactional</span>
+<span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">runNightlyReportIfLeader</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">Boolean</span><span class="w"> </span><span class="n">acquired</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">jdbc</span><span class="p">.</span><span class="na">queryForObject</span><span class="p">(</span>
+<span class="w">        </span><span class="s">"SELECT pg_try_advisory_xact_lock(hashtext(?))"</span><span class="p">,</span><span class="w"> </span><span class="n">Boolean</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="s">"nightly-report"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">Boolean</span><span class="p">.</span><span class="na">TRUE</span><span class="p">.</span><span class="na">equals</span><span class="p">(</span><span class="n">acquired</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="c1">// another instance is running it</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="n">generateReport</span><span class="p">();</span><span class="w"> </span><span class="c1">// lock is released automatically at commit</span>
+<span class="p">}</span></code></pre></figure>
+
+<p>Prefer the <strong>transaction-scoped</strong> version. Session-scoped locks are a trap with connection pools: if your code forgets to unlock, the lock stays on a pooled connection that gets handed to a completely different request. With PgBouncer in transaction mode, session locks are simply unsafe because your next statement may run on a different server connection. If you want a ready-made library, ShedLock solves the same problem with a lock table for Spring <code>@Scheduled</code> jobs.</p>
+
+</section>
+<section class="sec" id="jpa-locking" aria-labelledby="jpa-locking-h">
+<p class="sec-num">Part 09</p>
+<h2 id="jpa-locking-h">Locking from Java: optimistic vs pessimistic in JPA</h2>
+<p>JPA gives you two strategies for the lost-update problem. <strong>Optimistic</strong> locking assumes conflicts are rare, takes no database lock, and detects a conflict at write time. <strong>Pessimistic</strong> locking assumes conflicts are likely and locks the row up front so others wait. Pick by contention and by how long the "read, think, write" gap is.</p>
+<h3>Optimistic locking with @Version</h3>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="nd">@Entity</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Account</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Id</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">BigDecimal</span><span class="w"> </span><span class="n">balance</span><span class="p">;</span>
+
+<span class="w">    </span><span class="nd">@Version</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">version</span><span class="p">;</span><span class="w"> </span><span class="c1">// Hibernate manages this; never set it yourself</span>
+<span class="p">}</span></code></pre></figure>
+
+<p>Every UPDATE now carries the version you read:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">account</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">90</span><span class="p">,</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">8</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">7</span><span class="p">;</span></code></pre></figure>
+
+<p>If another transaction committed first, the version is already 8, the <code>WHERE</code> matches zero rows, and Hibernate throws <code>OptimisticLockException</code>. Spring wraps it as <code>ObjectOptimisticLockingFailureException</code>. You then retry (re-read and re-apply) or report a conflict to the user.</p>
+<p>Optimistic locking shines <strong>across HTTP requests</strong>, where you must never hold a database lock. Put the version in your DTO or an <code>ETag</code> header, and when the client sends an edit back with <code>If-Match</code>, compare versions and return <code>409 Conflict</code> or <code>412 Precondition Failed</code> if someone else saved in the meantime.</p>
+<h3>Pessimistic locking with LockModeType</h3>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">AccountRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">JpaRepository</span><span class="o">&lt;</span><span class="n">Account</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+
+<span class="w">    </span><span class="nd">@Lock</span><span class="p">(</span><span class="n">LockModeType</span><span class="p">.</span><span class="na">PESSIMISTIC_WRITE</span><span class="p">)</span>
+<span class="w">    </span><span class="nd">@QueryHints</span><span class="p">(</span><span class="nd">@QueryHint</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"jakarta.persistence.lock.timeout"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"3000"</span><span class="p">))</span><span class="w"> </span><span class="c1">// ms</span>
+<span class="w">    </span><span class="nd">@Query</span><span class="p">(</span><span class="s">"select a from Account a where a.id = :id"</span><span class="p">)</span>
+<span class="w">    </span><span class="n">Optional</span><span class="o">&lt;</span><span class="n">Account</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findForUpdate</span><span class="p">(</span><span class="nd">@Param</span><span class="p">(</span><span class="s">"id"</span><span class="p">)</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="c1">// Or directly with the EntityManager:</span>
+<span class="n">Account</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">em</span><span class="p">.</span><span class="na">find</span><span class="p">(</span><span class="n">Account</span><span class="p">.</span><span class="na">class</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">LockModeType</span><span class="p">.</span><span class="na">PESSIMISTIC_WRITE</span><span class="p">);</span></code></pre></figure>
+
+<p>The lock lives until the surrounding transaction commits, so this only works inside <code>@Transactional</code>. Called without one, JPA throws TransactionRequiredException, and Spring Data query methods do not open a transaction for you.</p>
+<h3>What each LockModeType sends to Postgres</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>LockModeType</th>
+<th>SQL on PostgreSQL</th>
+<th>Use it for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OPTIMISTIC</code></td>
+<td>Plain SELECT; version re-checked at commit</td>
+<td>Making sure an entity you only read did not change</td>
+</tr>
+<tr>
+<td><code>OPTIMISTIC_FORCE_INCREMENT</code></td>
+<td>Plain SELECT; version bumped at commit</td>
+<td>Treating a change to children as a change to the aggregate root</td>
+</tr>
+<tr>
+<td><code>PESSIMISTIC_READ</code></td>
+<td><code>SELECT ... FOR SHARE</code></td>
+<td>Stop others modifying a row while you read it; other readers allowed</td>
+</tr>
+<tr>
+<td><code>PESSIMISTIC_WRITE</code></td>
+<td><code>SELECT ... FOR UPDATE</code> (recent Hibernate versions usually emit <code>FOR NO KEY UPDATE</code>)</td>
+<td>Read-modify-write on hot rows: balances, stock counts, seat booking</td>
+</tr>
+<tr>
+<td><code>PESSIMISTIC_FORCE_INCREMENT</code></td>
+<td><code>FOR UPDATE</code> plus a version bump</td>
+<td>Pessimistic lock that also invalidates optimistic readers</td>
+</tr>
+</tbody>
+</table></div>
+<p>Turn on <code>spring.jpa.show-sql</code> or the <code>org.hibernate.SQL</code> logger once and look at the real SQL your lock annotations produce; it is the fastest way to learn this table. FOR NO KEY UPDATE still blocks other writers on the row, but unlike FOR UPDATE it lets other transactions insert child rows that reference it.</p>
+<h3>Choosing</h3>
+<ul>
+<li><strong>Low contention, or a user is thinking between read and write</strong> → optimistic (<code>@Version</code>).</li>
+<li><strong>High contention on a few hot rows, short critical section</strong> → pessimistic, or better still an atomic SQL update (<code>SET stock = stock - 1 WHERE stock &gt; 0</code>).</li>
+<li><strong>Many workers pulling from a shared queue</strong> → <code>FOR UPDATE SKIP LOCKED</code>.</li>
+<li><strong>Coordinating something that is not a row</strong> → advisory lock.</li>
+<li><strong>Complex invariants across many rows</strong> → Serializable isolation with retries.</li>
+</ul>
+<p>An optimistic strategy under heavy contention degrades into constant retries; a pessimistic one under light contention just adds lock overhead. Measure which situation you are in.</p>
+
+</section>
+<section class="sec" id="monitoring" aria-labelledby="monitoring-h">
+<p class="sec-num">Part 10</p>
+<h2 id="monitoring-h">Seeing locks in a live database</h2>
+<p>When requests start hanging, three system views tell you who is waiting on whom: <code>pg_stat_activity</code> (what every session is doing), <code>pg_locks</code> (every lock held or requested) and the function <code>pg_blocking_pids()</code> (which sessions block a given one). Save these queries; you will need them during an incident.</p>
+<h3>Who is blocking whom</h3>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span>
+<span class="w">  </span><span class="n">waiting</span><span class="mf">.</span><span class="n">pid</span><span class="w">                    </span><span class="k">AS</span><span class="w"> </span><span class="n">waiting_pid</span><span class="p">,</span>
+<span class="w">  </span><span class="n">waiting</span><span class="mf">.</span><span class="n">query</span><span class="w">                  </span><span class="k">AS</span><span class="w"> </span><span class="n">waiting_query</span><span class="p">,</span>
+<span class="w">  </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">waiting</span><span class="mf">.</span><span class="n">query_start</span><span class="w">    </span><span class="k">AS</span><span class="w"> </span><span class="n">waiting_for</span><span class="p">,</span>
+<span class="w">  </span><span class="n">blocker</span><span class="mf">.</span><span class="n">pid</span><span class="w">                    </span><span class="k">AS</span><span class="w"> </span><span class="n">blocking_pid</span><span class="p">,</span>
+<span class="w">  </span><span class="n">blocker</span><span class="mf">.</span><span class="n">state</span><span class="w">                  </span><span class="k">AS</span><span class="w"> </span><span class="n">blocker_state</span><span class="p">,</span>
+<span class="w">  </span><span class="n">blocker</span><span class="mf">.</span><span class="n">query</span><span class="w">                  </span><span class="k">AS</span><span class="w"> </span><span class="n">blocker_last_query</span><span class="p">,</span>
+<span class="w">  </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">blocker</span><span class="mf">.</span><span class="n">xact_start</span><span class="w">     </span><span class="k">AS</span><span class="w"> </span><span class="n">blocker_txn_age</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_activity</span><span class="w"> </span><span class="n">waiting</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="k">LATERAL</span><span class="w"> </span><span class="n">unnest</span><span class="p">(</span><span class="n">pg_blocking_pids</span><span class="p">(</span><span class="n">waiting</span><span class="mf">.</span><span class="n">pid</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">b</span><span class="p">(</span><span class="n">pid</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">true</span>
+<span class="k">JOIN</span><span class="w"> </span><span class="n">pg_stat_activity</span><span class="w"> </span><span class="n">blocker</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">blocker</span><span class="mf">.</span><span class="n">pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="mf">.</span><span class="n">pid</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">waiting_for</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span></code></pre></figure>
+
+<p>If <code>blocker_state</code> is <code>idle in transaction</code>, the blocker is not even running a query. Some application code opened a transaction, took a lock, and is now off doing something else (or crashed without rolling back). That is the most common root cause you will find.</p>
+<h3>Long-running and idle transactions</h3>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="n">pid</span><span class="p">,</span><span class="w"> </span><span class="n">usename</span><span class="p">,</span><span class="w"> </span><span class="n">application_name</span><span class="p">,</span><span class="w"> </span><span class="n">state</span><span class="p">,</span>
+<span class="w">       </span><span class="n">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">xact_start</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">txn_age</span><span class="p">,</span><span class="w"> </span><span class="k">left</span><span class="p">(</span><span class="n">query</span><span class="p">,</span><span class="w"> </span><span class="mf">80</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">query</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">pg_stat_activity</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">xact_start</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">txn_age</span><span class="w"> </span><span class="k">DESC</span>
+<span class="k">LIMIT</span><span class="w"> </span><span class="mf">10</span><span class="p">;</span></code></pre></figure>
+
+<p>Set <code>spring.datasource.hikari.data-source-properties.ApplicationName=my-service</code> (or <code>ApplicationName</code> in the JDBC URL) so <code>application_name</code> tells you which service owns each connection.</p>
+<h3>Reading pg_locks</h3>
+<p>Key columns: <code>locktype</code> (relation, tuple, transactionid, advisory), <code>relation::regclass</code> (the table name), <code>mode</code> (one of the eight table modes, or SIReadLock), and <code>granted</code> (false means waiting). A waiting row lock usually shows as <code>granted = false</code> on a <code>transactionid</code> entry, because you wait for the holder's transaction to end.</p>
+<h3>Stopping the bleeding</h3>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="n">pg_cancel_backend</span><span class="p">(</span><span class="mf">12345</span><span class="p">);</span><span class="w">     </span><span class="c1">-- cancel the current query, keep the session</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">pg_terminate_backend</span><span class="p">(</span><span class="mf">12345</span><span class="p">);</span><span class="w">  </span><span class="c1">-- kill the session, rolling back its transaction</span></code></pre></figure>
+
+<h3>Settings that prevent the next incident</h3>
+<ul>
+<li><code>lock_timeout</code>: maximum time to wait for any lock. Set it for migrations and for request-path code.</li>
+<li><code>statement_timeout</code>: maximum run time for a single statement.</li>
+<li><code>idle_in_transaction_session_timeout</code>: kills sessions that sit idle inside an open transaction.</li>
+<li><code>log_lock_waits = on</code>: logs any lock wait longer than <code>deadlock_timeout</code>, with the blocking process. Off by default up to PostgreSQL 18 and on by default from PostgreSQL 19. Cheap and invaluable.</li>
+</ul>
+<p>PostgreSQL 19 (release candidate 1 out on 15 October 2026, general availability planned for 19 November 2026) adds a <code>pg_stat_lock</code> view with per-lock-type statistics, which should make lock contention easier to track over time.</p>
+
+</section>
+<section class="sec" id="indexes" aria-labelledby="indexes-h">
+<p class="sec-num">Part 11</p>
+<h2 id="indexes-h">Indexes and the query planner</h2>
+<p>An index is a separate data structure that maps values to ctids, and Postgres ships six kinds of them. Most engineers only ever use the default B-tree, which leaves a lot of performance on the table for JSON, text search and time-series data.</p>
+<h3>Index types</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Good for</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B-tree (default)</td>
+<td>Equality, ranges, sorting, prefix <code>LIKE 'abc%'</code></td>
+<td><code>CREATE INDEX ON orders (customer_id, created_at);</code></td>
+</tr>
+<tr>
+<td>Hash</td>
+<td>Equality only, on long values</td>
+<td><code>CREATE INDEX ON session USING hash (token);</code></td>
+</tr>
+<tr>
+<td>GIN</td>
+<td>"Contains" queries: JSONB, arrays, full-text search, <code>LIKE '%abc%'</code> with pg_trgm</td>
+<td><code>CREATE INDEX ON product USING gin (attributes jsonb_path_ops);</code></td>
+</tr>
+<tr>
+<td>GiST</td>
+<td>Ranges, geometry (PostGIS), nearest-neighbour, exclusion constraints</td>
+<td><code>CREATE INDEX ON booking USING gist (during);</code></td>
+</tr>
+<tr>
+<td>SP-GiST</td>
+<td>Unbalanced partitioned data: IP ranges, phone-number prefixes, quadtrees</td>
+<td><code>CREATE INDEX ON device USING spgist (ip_addr inet_ops);</code></td>
+</tr>
+<tr>
+<td>BRIN</td>
+<td>Huge append-only tables ordered by time; tiny, approximate</td>
+<td><code>CREATE INDEX ON event_log USING brin (created_at);</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Prefix <code>LIKE</code> can use a plain B-tree only if the database runs with the C collation. With any other collation (the usual case), create the index with a pattern operator class: <code>CREATE INDEX ON app_user (email text_pattern_ops);</code>.</p>
+<p>A BRIN index on a billion-row log table can be a few megabytes where the B-tree would be tens of gigabytes, because it stores only the min and max per block range.</p>
+<h3>Index features worth knowing</h3>
+<ul>
+<li><strong>Column order in composite indexes matters.</strong> <code>(customer_id, created_at)</code> serves <code>WHERE customer_id = ?</code> and <code>WHERE customer_id = ? AND created_at &gt; ?</code>, but traditionally not <code>WHERE created_at &gt; ?</code> alone. PostgreSQL 18 added B-tree <strong>skip scan</strong>, which can use the index in some of those cases, but leading with your most-filtered equality column is still the rule.</li>
+<li><strong>Partial indexes</strong> index only the rows you query: <code>CREATE INDEX ON job (created_at) WHERE status = 'PENDING';</code> stays tiny even when the table holds millions of finished jobs.</li>
+<li><strong>Expression indexes</strong>: <code>CREATE INDEX ON app_user (lower(email));</code> makes <code>WHERE lower(email) = ?</code> fast. The query must use the exact same expression.</li>
+<li><strong>Covering indexes</strong> with <code>INCLUDE</code>: <code>CREATE INDEX ON orders (customer_id) INCLUDE (total);</code> lets Postgres answer from the index alone (an <strong>index-only scan</strong>), as long as VACUUM keeps the visibility map current.</li>
+<li><strong>Unique indexes</strong> enforce uniqueness, and a partial unique index can enforce "only one active subscription per user": <code>CREATE UNIQUE INDEX ON subscription (user_id) WHERE active;</code>.</li>
+<li><strong>Foreign keys are not indexed automatically.</strong> Postgres indexes the referenced primary key but not the referencing column. Without an index on <code>order_line.order_id</code>, deleting an order scans the whole child table, and joins crawl.</li>
+</ul>
+<p>Indexes are not free: each one slows every INSERT and most UPDATEs, uses disk and cache, and can prevent HOT updates. Look for unused ones with <code>SELECT * FROM pg_stat_user_indexes WHERE idx_scan = 0;</code>.</p>
+<h3>Reading EXPLAIN</h3>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">EXPLAIN</span><span class="w"> </span><span class="p">(</span><span class="k">ANALYZE</span><span class="p">,</span><span class="w"> </span><span class="n">BUFFERS</span><span class="p">)</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">customer_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">42</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mf">20</span><span class="p">;</span></code></pre></figure>
+
+<p><code>ANALYZE</code> actually runs the query and shows real times and row counts next to the estimates. From PostgreSQL 18, ANALYZE includes buffer counts automatically. What to look for:</p>
+<ul>
+<li><strong>Estimated vs actual rows</strong> far apart (100 vs 100,000) means stale or insufficient statistics. Run <code>ANALYZE orders;</code> or raise the column's statistics target.</li>
+<li><strong>Seq Scan</strong> on a large table where you expected an index. A sequential scan is correct when you read a large share of the table, so check the row counts before panicking.</li>
+<li><strong>Sort</strong> with <code>external merge</code> means the sort spilled to disk because <code>work_mem</code> was too small.</li>
+<li><strong>Nested Loop</strong> with a large outer side, often the database-side face of an N+1 problem.</li>
+<li><strong>Buffers: shared read</strong> (from disk) versus <strong>shared hit</strong> (from cache).</li>
+</ul>
+<p>The planner chooses plans from statistics that <code>ANALYZE</code> (run by autovacuum) collects. Bad estimates cause most bad plans, not missing hints.</p>
+<h3>Indexes from JPA</h3>
+<p><code>@Table(indexes = @Index(columnList = "customer_id, created_at"))</code> only matters if Hibernate generates your schema. In real projects, create indexes in Flyway or Liquibase migrations, where you can use <code>CONCURRENTLY</code>, partial and expression indexes, and the other types above.</p>
+
+</section>
+<section class="sec" id="features" aria-labelledby="features-h">
+<p class="sec-num">Part 12</p>
+<h2 id="features-h">Features you might not know (but should)</h2>
+<p>Postgres can do a surprising amount of work that teams rebuild badly in Java. Each feature below replaces a pile of application code, a race condition, or an extra piece of infrastructure.</p>
+<h3>Upsert with ON CONFLICT</h3>
+<p>The check-then-insert pattern (<code>if (!repo.existsById(id)) repo.save(x)</code>) is a race: two requests both see "missing" and one fails on the unique constraint. Let the database decide atomically:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">daily_stat</span><span class="w"> </span><span class="p">(</span><span class="k">day</span><span class="p">,</span><span class="w"> </span><span class="n">page</span><span class="p">,</span><span class="w"> </span><span class="k">views</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="k">current_date</span><span class="p">,</span><span class="w"> </span><span class="s1">'/home'</span><span class="p">,</span><span class="w"> </span><span class="mf">1</span><span class="p">)</span>
+<span class="k">ON</span><span class="w"> </span><span class="k">CONFLICT</span><span class="w"> </span><span class="p">(</span><span class="k">day</span><span class="p">,</span><span class="w"> </span><span class="n">page</span><span class="p">)</span><span class="w"> </span><span class="k">DO</span><span class="w"> </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="k">views</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">daily_stat</span><span class="mf">.</span><span class="k">views</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">EXCLUDED</span><span class="mf">.</span><span class="k">views</span><span class="p">;</span></code></pre></figure>
+
+<p><code>MERGE</code> (PostgreSQL 15+) handles more complex insert/update/delete logic in one statement.</p>
+<h3>RETURNING</h3>
+<p>INSERT, UPDATE, DELETE and MERGE can return the rows they changed, saving a round trip. PostgreSQL 18 also lets you return both versions with <code>OLD</code> and <code>NEW</code>:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">account</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">balance</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">10</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1</span>
+<span class="k">RETURNING</span><span class="w"> </span><span class="k">old</span><span class="mf">.</span><span class="n">balance</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">before</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="mf">.</span><span class="n">balance</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">after</span><span class="p">;</span></code></pre></figure>
+
+<h3>JSONB</h3>
+<p>A binary, indexable JSON type. Use it for genuinely variable attributes, not to avoid designing a schema.</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">product</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">attributes</span><span class="w"> </span><span class="o">@&gt;</span><span class="w"> </span><span class="s1">'{"colour": "red"}'</span><span class="p">;</span><span class="w">  </span><span class="c1">-- uses a GIN index</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">attributes</span><span class="w"> </span><span class="o">-&gt;&gt;</span><span class="w"> </span><span class="s1">'size'</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">product</span><span class="p">;</span><span class="w">                          </span><span class="c1">-- extract as text</span></code></pre></figure>
+
+<p>Hibernate 6 maps it natively: annotate a <code>Map&lt;String, Object&gt;</code> or a record field with <code>@JdbcTypeCode(SqlTypes.JSON)</code>.</p>
+<h3>Window functions and DISTINCT ON</h3>
+<p>Window functions compute across related rows without collapsing them, which replaces a lot of Java loops:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="c1">-- running balance per account</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">account_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span>
+<span class="w">       </span><span class="n">sum</span><span class="p">(</span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="k">OVER</span><span class="w"> </span><span class="p">(</span><span class="k">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">account_id</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">created_at</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">running_balance</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ledger_entry</span><span class="p">;</span>
+
+<span class="c1">-- latest transaction per account, Postgres-specific and very handy</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="p">(</span><span class="n">account_id</span><span class="p">)</span><span class="w"> </span><span class="o">*</span>
+<span class="k">FROM</span><span class="w"> </span><span class="n">ledger_entry</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">account_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span></code></pre></figure>
+
+<h3>CTEs, including recursive ones</h3>
+<p><code>WITH</code> clauses name sub-results for readability, and <code>WITH RECURSIVE</code> walks hierarchies (org charts, category trees, threaded comments) in a single query instead of N round trips.</p>
+<h3>Keys: sequences, identity and uuidv7</h3>
+<p>This choice directly affects JPA performance:</p>
+<ul>
+<li><code>GenerationType.IDENTITY</code> forces Hibernate to INSERT each row immediately to learn its id, which <strong>disables JDBC batch inserts</strong>.</li>
+<li><code>GenerationType.SEQUENCE</code> with <code>allocationSize = 50</code> fetches ids in blocks, so Hibernate can batch. The database sequence's <code>INCREMENT BY</code> must match <code>allocationSize</code>.</li>
+<li>Random UUIDv4 primary keys scatter inserts across the whole B-tree and hurt cache efficiency. PostgreSQL 18 adds a built-in <code>uuidv7()</code> function, whose time-ordered values insert like a sequence while staying globally unique.</li>
+</ul>
+<p>Sequences are also never rolled back: a failed transaction still consumes its number, so gaps in ids are normal. Never use them for invoice numbers that must be gapless.</p>
+<h3>Constraints that encode business rules</h3>
+<ul>
+<li><strong>CHECK</strong>: <code>CHECK (balance &gt;= 0)</code> is a last line of defence no code path can bypass.</li>
+<li><strong>Exclusion constraints</strong>: "no two bookings for the same room may overlap", enforced by the database with zero race conditions:</li>
+</ul>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">CREATE</span><span class="w"> </span><span class="k">EXTENSION</span><span class="w"> </span><span class="n">btree_gist</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">booking</span><span class="w"> </span><span class="p">(</span>
+<span class="w">  </span><span class="n">room_id</span><span class="w"> </span><span class="nb">int</span><span class="p">,</span>
+<span class="w">  </span><span class="n">during</span><span class="w">  </span><span class="n">tstzrange</span><span class="p">,</span>
+<span class="w">  </span><span class="k">EXCLUDE</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="n">gist</span><span class="w"> </span><span class="p">(</span><span class="n">room_id</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="o">=</span><span class="p">,</span><span class="w"> </span><span class="n">during</span><span class="w"> </span><span class="k">WITH</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="p">)</span>
+<span class="p">);</span></code></pre></figure>
+
+<ul>
+<li><strong>Deferrable constraints</strong>: <code>DEFERRABLE INITIALLY DEFERRED</code> checks at COMMIT rather than per statement, useful when swapping unique positions or inserting circular references.</li>
+<li><strong>Range types</strong> (<code>tstzrange</code>, <code>daterange</code>, <code>int4range</code>) model periods properly, with operators for overlap (<code>&amp;&amp;</code>) and containment (<code>@&gt;</code>).</li>
+</ul>
+<h3>Generated columns</h3>
+<p><code>total numeric GENERATED ALWAYS AS (quantity * unit_price) STORED</code> keeps a derived value always correct. PostgreSQL 18 adds virtual generated columns, computed on read, and makes them the default. Map them in JPA with <code>@Column(insertable = false, updatable = false)</code>.</p>
+<p>Hibernate will not see the computed value after an insert or update unless you also mark the field with Hibernate's <code>@Generated</code> annotation, which reads the column back after each write.</p>
+<h3>Partitioning</h3>
+<p>Split one logical table into physical partitions by range, list or hash:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">event</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="nb">bigint</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="nb">timestamptz</span><span class="p">,</span><span class="w"> </span><span class="n">payload</span><span class="w"> </span><span class="nb">jsonb</span><span class="p">)</span>
+<span class="w">  </span><span class="k">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">RANGE</span><span class="w"> </span><span class="p">(</span><span class="n">created_at</span><span class="p">);</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">event_2026_10</span><span class="w"> </span><span class="k">PARTITION</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="k">event</span>
+<span class="w">  </span><span class="k">FOR</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="p">(</span><span class="s1">'2026-10-01'</span><span class="p">)</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="p">(</span><span class="s1">'2026-11-01'</span><span class="p">);</span></code></pre></figure>
+
+<p>Queries filtered on <code>created_at</code> touch only matching partitions (<strong>partition pruning</strong>), and dropping a month of old data is an instant <code>DROP TABLE</code> instead of a huge, bloating DELETE. JPA sees the parent as an ordinary table.</p>
+<h3>LISTEN / NOTIFY</h3>
+<p>A built-in publish/subscribe channel. A trigger or transaction runs <code>NOTIFY order_created, '42'</code>, and every session that ran <code>LISTEN order_created</code> is told, but only <strong>after the transaction commits</strong>. Good for cache invalidation or waking up workers; not a durable queue (messages are lost if no one is listening). The pgjdbc driver exposes it through <code>PGConnection.getNotifications()</code>.</p>
+<h3>Row-level security</h3>
+<p>The database itself filters rows per user or tenant, so a forgotten <code>WHERE tenant_id = ?</code> can no longer leak data:</p>
+<figure class="code"><div class="code-head"><span>SQL</span><button type="button" class="copy">Copy</button></div><pre><code><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">invoice</span><span class="w"> </span><span class="k">ENABLE</span><span class="w"> </span><span class="k">ROW</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">SECURITY</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">POLICY</span><span class="w"> </span><span class="n">tenant_isolation</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">invoice</span>
+<span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">tenant_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">current_setting</span><span class="p">(</span><span class="s1">'app.tenant_id'</span><span class="p">)</span><span class="o">::</span><span class="nb">uuid</span><span class="p">);</span></code></pre></figure>
+
+<p>Your app runs <code>SET LOCAL app.tenant_id = '...'</code> at the start of each transaction. Superusers and roles with BYPASSRLS always skip it, and table owners skip it too unless you add <code>FORCE ROW LEVEL SECURITY</code>.</p>
+<h3>Extensions worth installing</h3>
+<ul>
+<li><strong>pg_stat_statements</strong>: aggregated timing for every query shape. The first place to look for what is slow.</li>
+<li><strong>pg_trgm</strong>: fuzzy matching and fast <code>LIKE '%term%'</code> search.</li>
+<li><strong>pgcrypto</strong>: hashing and encryption functions.</li>
+<li><strong>PostGIS</strong>: geospatial types and queries.</li>
+<li><strong>pgvector</strong>: vector similarity search for embeddings, often enough to skip a separate vector database.</li>
+</ul>
+
+</section>
+<section class="sec" id="pooling" aria-labelledby="pooling-h">
+<p class="sec-num">Part 13</p>
+<h2 id="pooling-h">Connections, pooling and JPA performance traps</h2>
+<p>Because each connection is a whole server process, Postgres performs best with a <strong>small</strong> number of busy connections, not hundreds of idle ones. Most "the database is slow" incidents in Spring apps are really connection-pool or ORM-usage problems.</p>
+<h3>Sizing the pool</h3>
+<ul>
+<li>The server's <code>max_connections</code> defaults to 100, shared by every instance of every service. Six pods with a Hikari <code>maximum-pool-size</code> of 20 already need 120.</li>
+<li>More connections than CPU cores mostly adds context switching and lock contention. HikariCP's own guidance starts from roughly <code>(cores × 2) + effective disks</code> for the whole database, which is usually far smaller than people expect.</li>
+<li>If a request waits on the pool (<code>Connection is not available, request timed out</code>), the cause is usually connections held too long, not too few connections.</li>
+</ul>
+<h3>PgBouncer and its transaction mode</h3>
+<p>PgBouncer is a lightweight proxy that multiplexes many client connections onto a few server connections. In <strong>transaction mode</strong> your next transaction may run on a different server backend, so anything tied to a session breaks: <code>SET</code> without <code>LOCAL</code>, session advisory locks, <code>LISTEN</code>, temporary tables, and (on older PgBouncer versions) server-side prepared statements. Keep session state inside the transaction.</p>
+<h3>Trap 1: Open Session in View</h3>
+<p>Spring Boot enables <code>spring.jpa.open-in-view</code> by default. The persistence context, and with it a database connection once one is used, stays open for the whole HTTP request, including JSON serialisation and lazy loads in your controller. Set <code>spring.jpa.open-in-view=false</code> and load what each endpoint needs inside the service transaction.</p>
+<h3>Trap 2: the N+1 query</h3>
+<figure class="code"><div class="code-head"><span>Java</span><button type="button" class="copy">Copy</button></div><pre><code><span class="n">List</span><span class="o">&lt;</span><span class="n">Order</span><span class="o">&gt;</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">orderRepo</span><span class="p">.</span><span class="na">findByCustomerId</span><span class="p">(</span><span class="mi">42</span><span class="p">);</span><span class="w">   </span><span class="c1">// 1 query</span>
+<span class="n">orders</span><span class="p">.</span><span class="na">forEach</span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="na">getLines</span><span class="p">().</span><span class="na">size</span><span class="p">());</span><span class="w">              </span><span class="c1">// + 1 query per order</span></code></pre></figure>
+
+<p>Fixes: a fetch join (<code>select o from Order o join fetch o.lines where ...</code>), an <code>@EntityGraph(attributePaths = "lines")</code> on the repository method, or <code>hibernate.default_batch_fetch_size=50</code> so lazy loads are fetched in groups. Turn on SQL logging in tests and count statements.</p>
+<h3>Trap 3: no batching</h3>
+<p>Saving 10,000 entities one INSERT at a time costs 10,000 round trips. Enable batching:</p>
+<figure class="code"><div class="code-head"><span>application.properties</span><button type="button" class="copy">Copy</button></div><pre><code><span class="na">spring.jpa.properties.hibernate.jdbc.batch_size</span><span class="o">=</span><span class="s">50</span>
+<span class="na">spring.jpa.properties.hibernate.order_inserts</span><span class="o">=</span><span class="s">true</span>
+<span class="na">spring.jpa.properties.hibernate.order_updates</span><span class="o">=</span><span class="s">true</span>
+<span class="na">spring.datasource.url</span><span class="o">=</span><span class="s">jdbc:postgresql://db:5432/app?reWriteBatchedInserts=true</span></code></pre></figure>
+
+<p><code>reWriteBatchedInserts</code> makes the pgjdbc driver turn a batch into multi-row <code>INSERT ... VALUES (...), (...)</code> statements. Remember that <code>GenerationType.IDENTITY</code> silently disables insert batching; use a sequence.</p>
+<h3>Trap 4: OFFSET pagination on big tables</h3>
+<p><code>LIMIT 20 OFFSET 100000</code> reads and throws away 100,000 rows. <strong>Keyset pagination</strong> uses the last seen key instead and stays fast at any depth: <code>WHERE (created_at, id) &lt; (:lastCreated, :lastId) ORDER BY created_at DESC, id DESC LIMIT 20</code>. Also beware combining <code>join fetch</code> on a collection with paging: Hibernate warns that it is paging in memory, after loading every row.</p>
+<h3>Trap 5: loading huge result sets</h3>
+<p>By default pgjdbc reads the entire result into memory. To stream with a server-side cursor, you need autocommit off (inside a transaction) and a fetch size, for example <code>@QueryHints(@QueryHint(name = "org.hibernate.fetchSize", value = "500"))</code> on a method returning <code>Stream&lt;T&gt;</code>. Close the stream, and detach or clear entities as you go.</p>
+<h3>Trap 6: bulk updates bypass the persistence context</h3>
+<p><code>@Modifying @Query("update Account a set a.status = 'CLOSED' where ...")</code> runs straight in the database. Entities already loaded in the current persistence context still hold the old values, and the bulk UPDATE does not increment their <code>@Version</code> column unless you write update versioned in the HQL. Use <code>@Modifying(clearAutomatically = true)</code> or run bulk updates in their own transaction.</p>
+<h3>Trap 7: reading from replicas</h3>
+<p>Streaming replicas lag the primary, usually by milliseconds but sometimes by seconds. Routing <code>readOnly</code> transactions to a replica is great for scale, but a user who saves and immediately reloads may not see their own write. Read-your-own-writes paths should stay on the primary. PostgreSQL 19 adds a WAIT command that lets a standby session wait until a given WAL position has been replayed, which makes read-your-writes on replicas possible.</p>
+
+</section>
+<section class="sec" id="cheat-sheet" aria-labelledby="cheat-sheet-h">
+<p class="sec-num">Part 14</p>
+<h2 id="cheat-sheet-h">Cheat sheet and further reading</h2>
+<p>Match the problem to the Postgres tool before reaching for Java code or new infrastructure.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Problem</th>
+<th>Reach for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two requests overwrite each other's change</td>
+<td>Atomic <code>UPDATE ... SET x = x - 1</code>, <code>@Version</code>, or <code>PESSIMISTIC_WRITE</code></td>
+</tr>
+<tr>
+<td>Many workers processing one queue</td>
+<td><code>FOR UPDATE SKIP LOCKED</code></td>
+</tr>
+<tr>
+<td>Only one instance should run a job</td>
+<td><code>pg_try_advisory_xact_lock</code></td>
+</tr>
+<tr>
+<td>Rule spans many rows (write skew)</td>
+<td><code>SERIALIZABLE</code> plus retry on 40001</td>
+</tr>
+<tr>
+<td>"No overlapping bookings"</td>
+<td>Exclusion constraint on a range type</td>
+</tr>
+<tr>
+<td>Insert-or-update race</td>
+<td><code>INSERT ... ON CONFLICT</code></td>
+</tr>
+<tr>
+<td>Migration froze the API</td>
+<td><code>SET lock_timeout</code>, <code>CREATE INDEX CONCURRENTLY</code>, <code>NOT VALID</code> then <code>VALIDATE</code></td>
+</tr>
+<tr>
+<td>Table keeps growing, queries slow down</td>
+<td>Check for long or idle-in-transaction sessions, then autovacuum settings</td>
+</tr>
+<tr>
+<td>Requests hang, pool exhausted</td>
+<td>The blocking-PIDs query, <code>idle_in_transaction_session_timeout</code>, <code>open-in-view=false</code></td>
+</tr>
+<tr>
+<td>Slow query</td>
+<td><code>EXPLAIN (ANALYZE, BUFFERS)</code>, <code>pg_stat_statements</code></td>
+</tr>
+<tr>
+<td>Saving many rows is slow</td>
+<td>Sequence ids, <code>hibernate.jdbc.batch_size</code>, <code>reWriteBatchedInserts</code></td>
+</tr>
+<tr>
+<td>Deleting old data bloats the table</td>
+<td>Range partitioning and <code>DROP</code> old partitions</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Exercises to make it stick</h3>
+<ul class="tasks">
+<li><label for="ex-1"><input type="checkbox" id="ex-1" data-ex="1"><span>In two <code>psql</code> sessions, reproduce a lost update under Read Committed, then prevent it with <code>FOR UPDATE</code>.</span></label></li>
+<li><label for="ex-2"><input type="checkbox" id="ex-2" data-ex="2"><span>Reproduce the doctors-on-call write skew under Repeatable Read, then watch Serializable abort it.</span></label></li>
+<li><label for="ex-3"><input type="checkbox" id="ex-3" data-ex="3"><span>Create a deadlock on purpose and read the error message and the server log.</span></label></li>
+<li><label for="ex-4"><input type="checkbox" id="ex-4" data-ex="4"><span>Hold a long SELECT open, run an <code>ALTER TABLE</code> in a second session, then try a plain SELECT in a third. Run the blocking-PIDs query.</span></label></li>
+<li><label for="ex-5"><input type="checkbox" id="ex-5" data-ex="5"><span>Update one row 10,000 times and watch <code>ctid</code>, <code>n_dead_tup</code> in <code>pg_stat_user_tables</code>, and the table size before and after VACUUM.</span></label></li>
+<li><label for="ex-6"><input type="checkbox" id="ex-6" data-ex="6"><span>In a Spring Boot test, save 1,000 entities with IDENTITY and then with SEQUENCE plus batching, and compare the SQL log.</span></label></li>
+</ul>
+<h3>Further reading</h3>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/mvcc.html">PostgreSQL docs: Concurrency Control (MVCC)</a>, especially the Transaction Isolation and Explicit Locking chapters.</li>
+<li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/explicit-locking.html">PostgreSQL docs: Explicit Locking</a>, the authoritative lock-conflict tables.</li>
+<li><a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/current/routine-vacuuming.html">PostgreSQL docs: Routine Vacuuming</a>.</li>
+<li><a target="_blank" rel="noopener" href="https://www.postgresql.org/about/news/postgresql-19-rc-1-released-3409/">PostgreSQL 19 RC 1 announcement</a> and <a target="_blank" rel="noopener" href="https://www.postgresql.org/docs/19/release-19.html">PostgreSQL 19 release notes</a>, for what is coming next.</li>
+<li><a target="_blank" rel="noopener" href="https://github.com/brettwooldridge/HikariCP/wiki/About-Pool-Sizing">HikariCP wiki: About Pool Sizing</a>.</li>
+<li><em>High-Performance Java Persistence</em> by Vlad Mihalcea, the best single book on JPA, Hibernate and database concurrency.</li>
+</ul>
+</section>
+
+    <footer class="foot">
+      <p>Written 16 October 2026 and fact-checked against the PostgreSQL 18 documentation, the PostgreSQL 19 RC 1 release notes, Spring Framework 7 and pgJDBC reference docs.</p>
+      <p>PostgreSQL 19 details reflect the release candidate; general availability was planned for 19 November 2026.</p>
+    </footer>
+  </main>
+</div>
+<script>
+(function () {
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".copy");
+    if (!btn) return;
+    var code = btn.closest(".code").querySelector("code");
+    function done(label) {
+      btn.textContent = label; btn.classList.add("done");
+      setTimeout(function () { btn.textContent = "Copy"; btn.classList.remove("done"); }, 1800);
+    }
+    function selectIt() {
+      var range = document.createRange(); range.selectNodeContents(code);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range); done("Selected");
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code.innerText).then(function () { done("Copied"); }, selectIt);
+      } else { selectIt(); }
+    } catch (err) { selectIt(); }
+  });
+  var KEY = "pg-under-the-hood-exercises", saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (err) { saved = {}; }
+  document.querySelectorAll(".tasks input[data-ex]").forEach(function (box) {
+    var id = box.getAttribute("data-ex");
+    box.checked = !!saved[id];
+    box.closest("li").classList.toggle("done", box.checked);
+    box.addEventListener("change", function () {
+      saved[id] = box.checked;
+      box.closest("li").classList.toggle("done", box.checked);
+      try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (err) {}
+    });
+  });
+  var links = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  function setCurrent(id) {
+    links.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + id) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) setCurrent(en.target.id); });
+    }, { rootMargin: "-25% 0px -65% 0px" });
+    document.querySelectorAll(".sec").forEach(function (s) { io.observe(s); });
+  }
+  var mobile = document.querySelector(".toc-mobile");
+  if (mobile) mobile.addEventListener("click", function (e) { if (e.target.closest("a")) mobile.open = false; });
+})();
+</script>
+</body>
+</html>
