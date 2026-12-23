@@ -11,7 +11,7 @@ const SMALL = "font: 13px/1.5 system-ui, sans-serif;";
 const messages: Record<string, [string, string, string][]> = {
   christmas: [
     ["Ho ho ho!", "#ff7077", "You found the console. Naughty list or nice list? git blame knows."],
-    ["", "#ff7077", "Merry Christmas from Pretoria. Say hi: github.com/Lesmol"],
+    ["", "#ff7077", "Merry Christmas!! Say hi: github.com/Lesmol"],
   ],
   "new-year": [
     ["Happy New Year!", "#b8a9ff", "Resolution: fewer incidents, more green builds."],

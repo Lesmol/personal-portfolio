@@ -13,8 +13,7 @@ function Career() {
         <SeasonalText
           block
           className="font-mono text-[13px] text-muted"
-          christmas="Every release a present. Some needed returning."
-          newYear="Resolution: fewer incidents."
+          newYear="Resolutions: fewer incidents."
           valentines="A long-term relationship with production."
         />
       </div>

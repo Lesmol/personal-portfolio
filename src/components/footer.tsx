@@ -10,8 +10,8 @@ function Footer() {
         <span>
           <SeasonalText
             base="Still manipulating the information to show you what I want you to see.😉"
-            christmas="Snow in Pretoria in December? Only on this website. Merry Christmas!"
-            newYear="New year, new commits. See you in the pull requests."
+            christmas="Snow in Pretoria!? Only on this website. Merry Christmas!"
+            newYear="New year, new commits. See you in prod."
             valentines="Be my valentine? I promise to review your pull requests."
           />
         </span>
