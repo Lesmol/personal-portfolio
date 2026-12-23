@@ -50,7 +50,7 @@ function Sleigh() {
 export default function SeasonalOverlays() {
   return (
     <>
-      <div className="seasonal-scene scene-christmas">
+      <div className="scene-christmas hidden christmas:contents">
         <div className="garland" aria-hidden="true">
           {Array.from({ length: 64 }, (_, i) => (
             <span key={i} />

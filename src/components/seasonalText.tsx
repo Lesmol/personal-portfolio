@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 // A small piece of copy that changes with the season. Every variant is always
-// in the DOM; globals.css shows the one matching <html data-theme>, so there is
-// no hydration mismatch. There is deliberately no Women's Day variant: that
+// in the DOM; the season variants (christmas:, new-year:, valentines:) show the
+// one matching <html data-theme>, so there is no hydration mismatch. There is deliberately no Women's Day variant: that
 // theme is an awareness piece, so it keeps its respectful tone and any `base`
 // text stays as it is.
 //
@@ -32,12 +32,15 @@ export default function SeasonalText({
 }: Props) {
   const variants = (
     <>
-      {base !== undefined ? <span className="st-base">{base}</span> : null}
-      <span className={`st st-christmas ${tagClassName}`}>{christmas}</span>
-      <span className={`st st-new-year ${tagClassName}`}>{newYear}</span>
-      <span className={`st st-valentines ${tagClassName}`}>{valentines}</span>
+      {base !== undefined ? <span className="christmas:hidden new-year:hidden valentines:hidden">{base}</span> : null}
+      {christmas !== undefined ? <span className={`hidden christmas:inline ${tagClassName}`}>{christmas}</span> : null}
+      <span className={`hidden new-year:inline ${tagClassName}`}>{newYear}</span>
+      <span className={`hidden valentines:inline ${tagClassName}`}>{valentines}</span>
     </>
   );
-  if (block) return <p className={`st-line ${className}`}>{variants}</p>;
+  if (block) {
+    const christmasLine = christmas !== undefined ? "christmas:block" : "";
+    return <p className={`hidden ${christmasLine} new-year:block valentines:block ${className}`}>{variants}</p>;
+  }
   return className ? <span className={className}>{variants}</span> : variants;
 }
