@@ -8,14 +8,14 @@ export interface CareerEntry {
 export const career: CareerEntry[] = [
   {
     dates: "Oct 2026 - Present",
-    title: "Software Engineer: Back-End · Capitec Business Bank",
+    title: "Software Engineer: Back-End · Capitec",
     detail:
-      "BB Digital App Product team. Building out new product features across the back end and front end of the BB Banking App.",
+      "BB Digital App Product team. Building out new product features across the back end and front end of the Business Banking App.",
     current: true,
   },
   {
     dates: "Nov 2024 - Sep 2026",
-    title: "Support Specialist · Capitec Business Bank",
+    title: "Support Specialist · Capitec",
     detail:
       "Where I learned the codebase: resolved escalated client issues, shipped production fixes, worked on a front-end redesign in React and ran releases for the Business Banking app.",
     current: false,

@@ -152,6 +152,10 @@
   display: block;
 }
 
+:root[data-theme="christmas"] .st-line:has(> .st-christmas:empty) {
+  display: none;
+}
+
 :root[data-theme="christmas"] .st-base,
 :root[data-theme="new-year"] .st-base,
 :root[data-theme="valentines"] .st-base {

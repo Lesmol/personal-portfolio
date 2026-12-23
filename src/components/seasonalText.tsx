@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 
 type Props = {
   base?: ReactNode;
-  christmas: ReactNode;
+  christmas?: ReactNode; // leave out to show nothing at Christmas
   newYear: ReactNode;
   valentines: ReactNode;
   block?: boolean;
