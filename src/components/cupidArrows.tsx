@@ -213,5 +213,5 @@ export default function CupidArrows() {
     };
   }, []);
 
-  return <canvas ref={ref} className="cupid-canvas" aria-hidden="true" />;
+  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-0 hidden size-full valentines:block" aria-hidden="true" />;
 }

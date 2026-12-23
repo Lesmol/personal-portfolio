@@ -179,5 +179,5 @@ export default function Fireworks() {
     };
   }, []);
 
-  return <canvas ref={ref} className="fireworks-canvas" aria-hidden="true" />;
+  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-0 hidden size-full new-year:block" aria-hidden="true" />;
 }

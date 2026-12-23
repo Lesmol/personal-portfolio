@@ -1,7 +1,15 @@
 @import "tailwindcss";
-@config "../../tailwind.config.ts";
 
-:root {
+/* One variant per season, e.g. `hidden christmas:block`. They match anything inside
+   <html data-theme="...">. */
+@custom-variant christmas (&:where([data-theme="christmas"] *));
+@custom-variant new-year (&:where([data-theme="new-year"] *));
+@custom-variant valentines (&:where([data-theme="valentines"] *));
+@custom-variant womens (&:where([data-theme="womens"] *));
+
+/* `static` keeps every token in the output, because the seasonal art and the plain
+   CSS below read some of them directly. */
+@theme static {
   --color-bg: #0f1115;
   --color-card: #171a20;
   --color-figure: #14171c;
@@ -16,6 +24,13 @@
   --color-accent-button-hover: #dc9629;
   --color-on-accent: #15120b;
   --color-code: #e6e8eb;
+
+  --font-display: var(--font-bricolage), Georgia, serif;
+  --font-sans: var(--font-plex-sans), "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-plex-mono), monospace;
+
+  --container-content: 1120px;
+  --container-article: 760px;
 }
 
 /* Seasonal themes: swap the tokens above. Everything that reads them follows.
@@ -98,69 +113,8 @@
   background: var(--color-accent-button);
 }
 
-/* Seasonal scenes. Every variant is in the DOM; CSS shows the one that matches
-   <html data-theme>, so there is no client switching and no hydration mismatch. */
-
-.seasonal-art,
-.seasonal-scene,
-.fireworks-canvas,
-.cupid-canvas,
-.st,
-.st-line {
-  display: none;
-}
-
-.seasonal-art {
-  width: 100%;
-  height: auto;
-}
-
-:root[data-theme="christmas"] .art-christmas,
-:root[data-theme="valentines"] .art-valentines {
-  display: block;
-}
-
-:root[data-theme="christmas"] .scene-christmas {
-  display: contents;
-}
-
-:root[data-theme="new-year"] .scene-new-year,
-:root[data-theme="womens"] .scene-womens {
-  display: block;
-}
-
-:root[data-theme="new-year"] .fireworks-canvas,
-:root[data-theme="valentines"] .cupid-canvas {
-  display: block;
-  position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-}
-
-:root[data-theme="christmas"] .st-christmas,
-:root[data-theme="new-year"] .st-new-year,
-:root[data-theme="valentines"] .st-valentines {
-  display: inline;
-}
-
-:root[data-theme="christmas"] .st-line,
-:root[data-theme="new-year"] .st-line,
-:root[data-theme="valentines"] .st-line {
-  display: block;
-}
-
-:root[data-theme="christmas"] .st-line:has(> .st-christmas:empty) {
-  display: none;
-}
-
-:root[data-theme="christmas"] .st-base,
-:root[data-theme="new-year"] .st-base,
-:root[data-theme="valentines"] .st-base {
-  display: none;
-}
+/* Seasonal animations. Which scene shows is set in the components with the season
+   variants above. */
 
 @keyframes seasonal-twinkle {
   0%,
@@ -189,22 +143,6 @@
   }
   50% {
     transform: rotate(9deg);
-  }
-}
-
-/* Leave room on the right of the hero for the art, only in themes that show it,
-   so the headline never runs underneath it. The art is 300px (340px at xl). */
-@media (min-width: 1024px) {
-  :root[data-theme="christmas"] .hero-art-room,
-  :root[data-theme="valentines"] .hero-art-room {
-    padding-right: 356px;
-  }
-}
-
-@media (min-width: 1280px) {
-  :root[data-theme="christmas"] .hero-art-room,
-  :root[data-theme="valentines"] .hero-art-room {
-    padding-right: 396px;
   }
 }
 

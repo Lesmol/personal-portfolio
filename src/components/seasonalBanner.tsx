@@ -1,7 +1,7 @@
 import NewYearCopy from "@/components/newYearCopy";
 
-// Full-width banners shown under the navbar on the home page. globals.css shows
-// the one that matches <html data-theme>.
+// Full-width banners shown under the navbar on the home page. The
+// season variants show the one that matches <html data-theme>.
 
 // ---- Women's Month awareness banner: edit the words and picture here ----------
 
@@ -103,7 +103,7 @@ function WomensBanner() {
   return (
     <section
       aria-labelledby="awareness-heading"
-      className="seasonal-scene scene-womens border-b border-[#6740a0] bg-[#4a1d82] text-white"
+      className="hidden womens:block border-b border-[#6740a0] bg-[#4a1d82] text-white"
     >
       <div className="mx-auto grid max-w-content gap-10 px-5 py-14 md:grid-cols-[1.15fr_0.85fr] md:items-center md:gap-14 md:px-8 md:py-20">
         <div className="flex flex-col gap-6">
@@ -170,7 +170,7 @@ function NewYearBanner() {
   return (
     <section
       aria-labelledby="new-year-heading"
-      className="seasonal-scene scene-new-year relative overflow-hidden border-b border-line text-center"
+      className="scene-new-year relative hidden new-year:block overflow-hidden border-b border-line text-center"
     >
       {sparkles.map(([left, top, size, delay]) => (
         <svg

@@ -8,7 +8,8 @@ const stack = ["Java · Spring Boot", "C# · .NET Core", "AWS · Terraform", "Py
 
 function Hero() {
   return (
-    <section className="hero-art-room relative mx-auto flex max-w-content flex-col gap-6 px-5 py-14 md:gap-8 md:px-8 md:pt-28 md:pb-24">
+    // The extra right padding keeps the headline clear of the art (300px, 340px at xl).
+    <section className="relative mx-auto flex max-w-content flex-col gap-6 px-5 py-14 md:gap-8 md:px-8 md:pt-28 md:pb-24 lg:christmas:pr-[356px] lg:valentines:pr-[356px] xl:christmas:pr-[396px] xl:valentines:pr-[396px]">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute top-1/2 right-8 hidden w-[300px] -translate-y-1/2 lg:block xl:w-[340px]"

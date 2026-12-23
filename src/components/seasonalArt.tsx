@@ -1,6 +1,6 @@
 // Decorative hero art for the seasonal themes that use the hero slot (Christmas and
-// Valentine's). All variants render; globals.css shows the one that matches
-// <html data-theme>, so there is no client JS and no hydration mismatch.
+// Valentine's). All variants render; the season variants show the one that
+// matches <html data-theme>, so there is no client JS and no hydration mismatch.
 
 const frame = { fill: "var(--color-card)", stroke: "var(--color-line)" } as const;
 
@@ -20,7 +20,7 @@ const stars = [
 
 function Christmas() {
   return (
-    <svg viewBox="0 0 400 320" className="seasonal-art art-christmas" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 400 320" className="seasonal-art art-christmas hidden h-auto w-full christmas:block" aria-hidden="true" focusable="false">
       <Frame h={320} />
 
       {/* sky */}
@@ -127,7 +127,7 @@ const heart = "M0 6C-10 -6-22 4 0 24C22 4 10 -6 0 6Z";
 
 function Valentines() {
   return (
-    <svg viewBox="0 0 400 280" className="seasonal-art art-valentines" aria-hidden="true" focusable="false">
+    <svg viewBox="0 0 400 280" className="seasonal-art hidden h-auto w-full valentines:block" aria-hidden="true" focusable="false">
       <Frame />
       <g transform="translate(200 150)">
         <g fill="#d33f6c">
