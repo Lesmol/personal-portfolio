@@ -25,9 +25,7 @@ function BlogIndex() {
       <Navbar />
       <main className="mx-auto max-w-content px-5 py-14 md:px-8 md:py-24">
         <div className="flex flex-col gap-4 border-b border-line pb-8 md:gap-5">
-          <span className="font-mono text-[13px] text-muted">
-            /writing · {blogs.length} posts
-          </span>
+          <span className="font-mono text-[13px] text-muted">/writing · {blogs.length} posts</span>
           <h1 className="font-display text-[44px] leading-[1.02] font-bold tracking-[-0.03em] md:text-7xl">
             Writing
           </h1>
@@ -44,7 +42,10 @@ function BlogIndex() {
         </div>
 
         {groupByYear(blogs).map(([year, posts]) => (
-          <div key={year} className="flex flex-col pt-8 md:flex-row md:flex-wrap md:gap-x-12 md:gap-y-2">
+          <div
+            key={year}
+            className="flex flex-col pt-8 md:flex-row md:flex-wrap md:gap-x-12 md:gap-y-2"
+          >
             <h2 className="font-mono text-sm font-medium text-accent md:mt-6.5 md:flex-[0_0_120px]">
               {year}
             </h2>

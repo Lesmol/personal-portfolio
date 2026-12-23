@@ -62,7 +62,10 @@ export default function CupidArrows() {
       const mid: Pt = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2];
       const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       const bend = rand(-0.35, 0.35) * len;
-      const c: Pt = [mid[0] + (-(p1[1] - p0[1]) / len) * bend, mid[1] + ((p1[0] - p0[0]) / len) * bend];
+      const c: Pt = [
+        mid[0] + (-(p1[1] - p0[1]) / len) * bend,
+        mid[1] + ((p1[0] - p0[0]) / len) * bend,
+      ];
       arrows.push({ p0, c, p1, t: 0, step: rand(8, 11) / (len * 1.1), color: "#ffd9e2" });
     };
 
@@ -96,7 +99,14 @@ export default function CupidArrows() {
       ];
     };
 
-    const drawHeart = (x: number, y: number, size: number, rot: number, color: string, alpha: number) => {
+    const drawHeart = (
+      x: number,
+      y: number,
+      size: number,
+      rot: number,
+      color: string,
+      alpha: number,
+    ) => {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(x, y);
@@ -164,7 +174,18 @@ export default function CupidArrows() {
         drawArrow(a);
         if (tick % 5 === 0) {
           const [x, y] = bez(a, a.t);
-          hearts.push({ x, y, vx: rand(-0.3, 0.3), vy: rand(-0.6, -0.2), life: 0, max: 36, size: 2.5, rot: 0, spin: 0, color: "#ffb3c6" });
+          hearts.push({
+            x,
+            y,
+            vx: rand(-0.3, 0.3),
+            vy: rand(-0.6, -0.2),
+            life: 0,
+            max: 36,
+            size: 2.5,
+            rot: 0,
+            spin: 0,
+            color: "#ffb3c6",
+          });
         }
       }
       for (let i = rings.length - 1; i >= 0; i--) {
@@ -213,5 +234,11 @@ export default function CupidArrows() {
     };
   }, []);
 
-  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-0 hidden size-full valentines:block" aria-hidden="true" />;
+  return (
+    <canvas
+      ref={ref}
+      className="pointer-events-none fixed inset-0 z-0 hidden size-full valentines:block"
+      aria-hidden="true"
+    />
+  );
 }

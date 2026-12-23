@@ -4,38 +4,39 @@ This repository contains the source code for my personal portfolio website. Buil
 
 ## 🚀 Features
 
-* **Cutting-Edge Framework**: Powered by **Next.js 16** (App Router) and **React 19**, utilizing the latest server component patterns.
-* **Fast Development**: Optimized for speed using **Turbopack** (`next dev --turbopack`).
-* **Styling Engine**: Styled with **Tailwind CSS v4** for a modern, utility-first design system.
-* **Animations**: Interactive UI elements and transitions powered by **Framer Motion**.
-* **Content Management**:
-    * **Blogs**: Post metadata lives in `src/data/blogs.ts`; posts are statically generated.
-    * **Projects**: structured data showcases for GitHub repositories and technical deep dives.
+- **Cutting-Edge Framework**: Powered by **Next.js 16** (App Router) and **React 19**, utilizing the latest server component patterns.
+- **Fast Development**: Optimized for speed using **Turbopack** (`next dev --turbopack`).
+- **Styling Engine**: Styled with **Tailwind CSS v4** for a modern, utility-first design system.
+- **Animations**: Interactive UI elements and transitions powered by **Framer Motion**.
+- **Content Management**:
+  - **Blogs**: Post metadata lives in `src/data/blogs.ts`; posts are statically generated.
+  - **Projects**: structured data showcases for GitHub repositories and technical deep dives.
 
 ## 🛠️ Tech Stack
 
-* **Framework**: [Next.js 16.4](https://nextjs.org/)
-* **Language**: [TypeScript](https://www.typescriptlang.org/)
-* **Styling**: [Tailwind CSS 4.3](https://tailwindcss.com/) & PostCSS
-* **Animation**: [Framer Motion](https://www.framer.com/motion/)
-* **Linting & Formatting**: ESLint (Next.js config) & Prettier
+- **Framework**: [Next.js 16.4](https://nextjs.org/)
+- **Language**: [TypeScript](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS 4.3](https://tailwindcss.com/) & PostCSS
+- **Animation**: [Framer Motion](https://www.framer.com/motion/)
+- **Linting & Formatting**: ESLint (Next.js config) & Prettier
 
 ## 📂 Repository Structure
 
 The project follows a modern Next.js App Router structure:
 
-* **`src/app`**: Application routes (Home and Blog) and layouts.
-* **`src/components`**: Reusable UI components (Navbar, Footer, Project Cards, Post Rows).
-* **`src/data`**: TypeScript data files (`blogs.ts`, `projects.ts`, `career.ts`) acting as a lightweight CMS for the site's content.
-* **`src/lib`**: Utility functions for data fetching and processing.
-* **`public`**: Static assets.
+- **`src/app`**: Application routes (Home and Blog) and layouts.
+- **`src/components`**: Reusable UI components (Navbar, Footer, Project Cards, Post Rows).
+- **`src/data`**: TypeScript data files (`blogs.ts`, `projects.ts`, `career.ts`) acting as a lightweight CMS for the site's content.
+- **`src/lib`**: Utility functions for data fetching and processing.
+- **`public`**: Static assets.
 
 ## 🚀 Deployment
 
 The application is optimized for deployment on the [Vercel Platform](https://vercel.com/).
 
-* [Portfolio Website](https://www.lvmolemi.com/)
-* [GitHub Profile](https://github.com/Lesmol)
+- [Portfolio Website](https://www.lvmolemi.com/)
+- [GitHub Profile](https://github.com/Lesmol)
 
 ## 🔨 Tools Used
+
 [![My Skills](https://skillicons.dev/icons?i=nextjs,react,ts,tailwind,css,html&perline=6)](https://skillicons.dev)

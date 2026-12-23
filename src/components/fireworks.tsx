@@ -166,7 +166,11 @@ export default function Fireworks() {
     };
     raf = requestAnimationFrame(frame);
 
-    const timers = [setTimeout(() => launch(), 150), setTimeout(() => launch(), 450), setTimeout(() => launch(), 800)];
+    const timers = [
+      setTimeout(() => launch(), 150),
+      setTimeout(() => launch(), 450),
+      setTimeout(() => launch(), 800),
+    ];
     const onPointerDown = (e: PointerEvent) => launch(e.clientX, e.clientY);
 
     window.addEventListener("resize", resize);
@@ -179,5 +183,11 @@ export default function Fireworks() {
     };
   }, []);
 
-  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-0 hidden size-full new-year:block" aria-hidden="true" />;
+  return (
+    <canvas
+      ref={ref}
+      className="pointer-events-none fixed inset-0 z-0 hidden size-full new-year:block"
+      aria-hidden="true"
+    />
+  );
 }

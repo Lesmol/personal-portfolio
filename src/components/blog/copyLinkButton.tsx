@@ -45,7 +45,11 @@ function CopyLinkButton({ url }: { url: string }) {
     >
       {status === "copied" ? <CheckIcon /> : <LinkIcon />}
       <span aria-live="polite">
-        {status === "copied" ? "Link copied" : status === "failed" ? "Couldn't copy" : "Copy link to share"}
+        {status === "copied"
+          ? "Link copied"
+          : status === "failed"
+            ? "Couldn't copy"
+            : "Copy link to share"}
       </span>
     </button>
   );

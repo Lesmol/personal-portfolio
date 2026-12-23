@@ -37,7 +37,8 @@ export default function NewYearCopy() {
   let hint: string;
 
   if (phase === "before") {
-    eyebrow = left === 0 ? "Tonight's the night" : `${left} ${left === 1 ? "sleep" : "sleeps"} to go`;
+    eyebrow =
+      left === 0 ? "Tonight's the night" : `${left} ${left === 1 ? "sleep" : "sleeps"} to go`;
     title = `Nearly ${year}!`;
     sub = "Last deploy of the year? Please don't. Go home and watch the fireworks.";
     hint = "Tap anywhere to start the party early";

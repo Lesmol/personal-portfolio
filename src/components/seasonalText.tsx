@@ -32,15 +32,23 @@ export default function SeasonalText({
 }: Props) {
   const variants = (
     <>
-      {base !== undefined ? <span className="christmas:hidden new-year:hidden valentines:hidden">{base}</span> : null}
-      {christmas !== undefined ? <span className={`hidden christmas:inline ${tagClassName}`}>{christmas}</span> : null}
+      {base !== undefined ? (
+        <span className="christmas:hidden new-year:hidden valentines:hidden">{base}</span>
+      ) : null}
+      {christmas !== undefined ? (
+        <span className={`hidden christmas:inline ${tagClassName}`}>{christmas}</span>
+      ) : null}
       <span className={`hidden new-year:inline ${tagClassName}`}>{newYear}</span>
       <span className={`hidden valentines:inline ${tagClassName}`}>{valentines}</span>
     </>
   );
   if (block) {
     const christmasLine = christmas !== undefined ? "christmas:block" : "";
-    return <p className={`hidden ${christmasLine} new-year:block valentines:block ${className}`}>{variants}</p>;
+    return (
+      <p className={`hidden ${christmasLine} new-year:block valentines:block ${className}`}>
+        {variants}
+      </p>
+    );
   }
   return className ? <span className={className}>{variants}</span> : variants;
 }

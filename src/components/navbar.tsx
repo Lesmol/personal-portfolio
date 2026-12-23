@@ -36,7 +36,9 @@ function Navbar() {
   return (
     <header className="sticky top-0 z-50">
       {/* The glass sits beside the menu, not around it, so the menu can blur the page too. */}
-      <div className={`border-b transition-colors ${glass ? "glass border-line-strong" : "border-line bg-bg"}`}>
+      <div
+        className={`border-b transition-colors ${glass ? "glass border-line-strong" : "border-line bg-bg"}`}
+      >
         <nav
           aria-label="Main"
           className="mx-auto flex max-w-content items-center justify-between gap-4 px-5 py-3 md:px-8 md:py-5"
