@@ -5,9 +5,7 @@ import { blogs } from "@/data/blogs";
 import SeasonalText from "@/components/seasonalText";
 
 function Writing() {
-  const pinned = blogs
-    .filter((blog) => blog.pinned)
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const pinned = blogs.filter((blog) => blog.pinned).sort((a, b) => b.date.localeCompare(a.date));
 
   return (
     <Section id="writing" className="flex flex-col gap-2 md:gap-6">

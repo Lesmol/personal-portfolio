@@ -20,7 +20,12 @@ const stars = [
 
 function Christmas() {
   return (
-    <svg viewBox="0 0 400 320" className="seasonal-art art-christmas hidden h-auto w-full christmas:block" aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 400 320"
+      className="seasonal-art art-christmas hidden h-auto w-full christmas:block"
+      aria-hidden="true"
+      focusable="false"
+    >
       <Frame h={320} />
 
       {/* sky */}
@@ -33,14 +38,23 @@ function Christmas() {
       </g>
 
       {/* snowy hill */}
-      <path d="M1 272 Q120 246 232 264 T399 256 V304 Q399 319 384 319 H16 Q1 319 1 304Z" fill="#e8eef0" />
-      <path d="M1 296 Q140 276 260 292 T399 286 V304 Q399 319 384 319 H16 Q1 319 1 304Z" fill="#d3dde1" />
+      <path
+        d="M1 272 Q120 246 232 264 T399 256 V304 Q399 319 384 319 H16 Q1 319 1 304Z"
+        fill="#e8eef0"
+      />
+      <path
+        d="M1 296 Q140 276 260 292 T399 286 V304 Q399 319 384 319 H16 Q1 319 1 304Z"
+        fill="#d3dde1"
+      />
 
       {/* little tree */}
       <polygon points="62,146 38,200 86,200" fill="#1f5a3a" />
       <polygon points="62,174 30,234 94,234" fill="#1a4d31" />
       <rect x="57" y="234" width="10" height="16" fill="#6b4a2b" />
-      <polygon points="62,128 65,138 76,138 67,144 70,154 62,148 54,154 57,144 48,138 59,138" fill="#e9c46a" />
+      <polygon
+        points="62,128 65,138 76,138 67,144 70,154 62,148 54,154 57,144 48,138 59,138"
+        fill="#e9c46a"
+      />
       <g className="lights">
         <circle cx="58" cy="168" r="3.5" fill="#ff7077" />
         <circle cx="70" cy="190" r="3.5" fill="#e9c46a" />
@@ -53,7 +67,10 @@ function Christmas() {
       <rect x="108" y="262" width="44" height="36" rx="3" fill="#2a8a5a" />
       <rect x="126" y="262" width="8" height="36" fill="#ffd166" />
       <rect x="108" y="276" width="44" height="7" fill="#ffd166" />
-      <path d="M130 262 Q118 248 126 252 Q132 256 130 262 Q140 246 134 252 Q128 256 130 262Z" fill="#ffd166" />
+      <path
+        d="M130 262 Q118 248 126 252 Q132 256 130 262 Q140 246 134 252 Q128 256 130 262Z"
+        fill="#ffd166"
+      />
       <rect x="150" y="274" width="34" height="24" rx="3" fill="#ff7077" />
       <rect x="163" y="274" width="8" height="24" fill="#fff" />
 
@@ -74,13 +91,25 @@ function Christmas() {
       <rect x="261" y="248" width="10" height="12" rx="1" fill="#1a1a1a" />
 
       {/* right arm resting on the sack */}
-      <path d="M302 208 Q332 234 338 254" stroke="#d33f3f" strokeWidth="24" strokeLinecap="round" fill="none" />
+      <path
+        d="M302 208 Q332 234 338 254"
+        stroke="#d33f3f"
+        strokeWidth="24"
+        strokeLinecap="round"
+        fill="none"
+      />
       <circle cx="338" cy="256" r="12" fill="#fff" />
       <circle cx="340" cy="262" r="11" fill="#1a1a1a" />
 
       {/* waving arm */}
       <g className="santa-wave">
-        <path d="M232 208 Q196 190 190 152" stroke="#d33f3f" strokeWidth="24" strokeLinecap="round" fill="none" />
+        <path
+          d="M232 208 Q196 190 190 152"
+          stroke="#d33f3f"
+          strokeWidth="24"
+          strokeLinecap="round"
+          fill="none"
+        />
         <circle cx="190" cy="152" r="12" fill="#fff" />
         <circle cx="188" cy="138" r="12" fill="#1a1a1a" />
       </g>
@@ -89,7 +118,10 @@ function Christmas() {
       <circle cx="266" cy="150" r="30" fill="#f1c7a0" />
       <circle cx="245" cy="152" r="6" fill="#ef8a8a" opacity="0.55" />
       <circle cx="287" cy="152" r="6" fill="#ef8a8a" opacity="0.55" />
-      <path d="M234 152 Q233 208 266 216 Q299 208 298 152 Q285 176 266 176 Q247 176 234 152Z" fill="#fff" />
+      <path
+        d="M234 152 Q233 208 266 216 Q299 208 298 152 Q285 176 266 176 Q247 176 234 152Z"
+        fill="#fff"
+      />
       <ellipse cx="253" cy="163" rx="14" ry="8" transform="rotate(-12 253 163)" fill="#fff" />
       <ellipse cx="279" cy="163" rx="14" ry="8" transform="rotate(12 279 163)" fill="#fff" />
       <circle cx="266" cy="158" r="6" fill="#e89a86" />
@@ -97,7 +129,12 @@ function Christmas() {
       <rect x="238" y="136" width="24" height="15" rx="6" fill="#111" />
       <rect x="270" y="136" width="24" height="15" rx="6" fill="#111" />
       <rect x="260" y="140" width="12" height="3" fill="#111" />
-      <path d="M243 140 L249 140 M275 140 L281 140" stroke="#6cb8ff" strokeWidth="2" strokeLinecap="round" />
+      <path
+        d="M243 140 L249 140 M275 140 L281 140"
+        stroke="#6cb8ff"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
 
       {/* hat */}
       <path d="M236 120 Q238 70 282 64 Q318 62 326 102 Q302 86 298 120Z" fill="#d33f3f" />
@@ -127,7 +164,12 @@ const heart = "M0 6C-10 -6-22 4 0 24C22 4 10 -6 0 6Z";
 
 function Valentines() {
   return (
-    <svg viewBox="0 0 400 280" className="seasonal-art hidden h-auto w-full valentines:block" aria-hidden="true" focusable="false">
+    <svg
+      viewBox="0 0 400 280"
+      className="seasonal-art hidden h-auto w-full valentines:block"
+      aria-hidden="true"
+      focusable="false"
+    >
       <Frame />
       <g transform="translate(200 150)">
         <g fill="#d33f6c">

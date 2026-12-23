@@ -11,14 +11,34 @@ const bauble = (
   <svg viewBox="0 0 48 48" className={zero} aria-hidden="true">
     <rect x="20" y="2" width="8" height="7" rx="1.5" fill="#e8cf8f" />
     <circle cx="24" cy="28" r="18" fill="#ff7077" />
-    <path d="M10 28a14 14 0 0 1 28 0" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="3" />
+    <path
+      d="M10 28a14 14 0 0 1 28 0"
+      fill="none"
+      stroke="#fff"
+      strokeOpacity=".5"
+      strokeWidth="3"
+    />
     <path d="M8 31q8 6 16 0t16 0" fill="none" stroke="#e8cf8f" strokeWidth="3" />
   </svg>
 );
 const burst = (
-  <svg viewBox="0 0 48 48" className={zero} aria-hidden="true" stroke="#b8a9ff" strokeWidth="3" strokeLinecap="round">
+  <svg
+    viewBox="0 0 48 48"
+    className={zero}
+    aria-hidden="true"
+    stroke="#b8a9ff"
+    strokeWidth="3"
+    strokeLinecap="round"
+  >
     {Array.from({ length: 12 }, (_, i) => (
-      <line key={i} x1="24" y1="9" x2="24" y2="2" transform={`rotate(${i * 30} 24 24) translate(0 ${i % 2 ? 4 : 0})`} />
+      <line
+        key={i}
+        x1="24"
+        y1="9"
+        x2="24"
+        y2="2"
+        transform={`rotate(${i * 30} 24 24) translate(0 ${i % 2 ? 4 : 0})`}
+      />
     ))}
     <circle cx="24" cy="24" r="5" fill="#e8cf8f" stroke="none" />
   </svg>

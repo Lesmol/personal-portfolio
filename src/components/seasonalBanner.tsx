@@ -9,7 +9,8 @@ export const awareness = {
   eyebrow: "Women's Month · 9 August",
   slogan: "Wathint' abafazi, wathint' imbokodo.",
   sloganMeaning: "You strike a woman, you strike a rock. The 1956 women's march song.",
-  quote: "Freedom cannot be achieved unless the women have been emancipated from all forms of oppression.",
+  quote:
+    "Freedom cannot be achieved unless the women have been emancipated from all forms of oppression.",
   attribution: "Nelson Mandela, opening of the first democratic Parliament, 1994",
   message:
     "Gender-based violence and femicide are a national crisis. Speak up, believe survivors, and check on the women in your life.",
@@ -54,7 +55,12 @@ function Hair({ x, y, kind, fill }: { x: number; y: number; kind: string; fill: 
 function WomenHoldingHands() {
   const handY = 214;
   return (
-    <svg viewBox="10 82 480 212" className="h-auto w-full" role="img" aria-label={awareness.imageAlt}>
+    <svg
+      viewBox="10 82 480 212"
+      className="h-auto w-full"
+      role="img"
+      aria-label={awareness.imageAlt}
+    >
       <rect x="20" y="288" width="460" height="2" rx="1" fill="#c9a8f0" opacity="0.5" />
       {chain.map((f, i) => {
         const fill = i % 2 ? "#d9bdf7" : "#f5ebff";
@@ -87,10 +93,22 @@ function WomenHoldingHands() {
               </>
             ) : null}
             {i === 0 ? (
-              <path d={`M${f.x - 13} ${f.head + 28} L${f.x - 24} ${handY - 4}`} stroke={fill} strokeWidth="9" strokeLinecap="round" fill="none" />
+              <path
+                d={`M${f.x - 13} ${f.head + 28} L${f.x - 24} ${handY - 4}`}
+                stroke={fill}
+                strokeWidth="9"
+                strokeLinecap="round"
+                fill="none"
+              />
             ) : null}
             {i === chain.length - 1 ? (
-              <path d={`M${f.x + 13} ${f.head + 28} L${f.x + 24} ${handY - 4}`} stroke={fill} strokeWidth="9" strokeLinecap="round" fill="none" />
+              <path
+                d={`M${f.x + 13} ${f.head + 28} L${f.x + 24} ${handY - 4}`}
+                stroke={fill}
+                strokeWidth="9"
+                strokeLinecap="round"
+                fill="none"
+              />
             ) : null}
           </g>
         );
@@ -103,7 +121,7 @@ function WomensBanner() {
   return (
     <section
       aria-labelledby="awareness-heading"
-      className="hidden womens:block border-b border-[#6740a0] bg-[#4a1d82] text-white"
+      className="hidden border-b border-[#6740a0] bg-[#4a1d82] text-white womens:block"
     >
       <div className="mx-auto grid max-w-content gap-10 px-5 py-14 md:grid-cols-[1.15fr_0.85fr] md:items-center md:gap-14 md:px-8 md:py-20">
         <div className="flex flex-col gap-6">
@@ -116,8 +134,12 @@ function WomensBanner() {
           </h2>
           <p className="-mt-3 text-[15px] text-[#eadcff]">{awareness.sloganMeaning}</p>
           <blockquote className="border-l-2 border-[#d9b8ff] pl-5">
-            <p className="font-display text-xl leading-snug font-medium md:text-2xl">&ldquo;{awareness.quote}&rdquo;</p>
-            <footer className="mt-3 font-mono text-[13px] text-[#eadcff]">{awareness.attribution}</footer>
+            <p className="font-display text-xl leading-snug font-medium md:text-2xl">
+              &ldquo;{awareness.quote}&rdquo;
+            </p>
+            <footer className="mt-3 font-mono text-[13px] text-[#eadcff]">
+              {awareness.attribution}
+            </footer>
           </blockquote>
           <p className="max-w-[56ch] text-base text-[#f3e9ff]">{awareness.message}</p>
           <ul className="flex flex-col gap-1.5 text-[15px]" aria-label="Help for survivors">
@@ -134,14 +156,20 @@ function WomensBanner() {
             ))}
             <li className="flex flex-wrap gap-x-3">
               <span className="font-mono font-medium">*120*7867#</span>
-              <span className="text-[#eadcff]">Free &ldquo;Please Call Me&rdquo; to the GBV Command Centre</span>
+              <span className="text-[#eadcff]">
+                Free &ldquo;Please Call Me&rdquo; to the GBV Command Centre
+              </span>
             </li>
           </ul>
         </div>
         <div>
           {awareness.imageSrc ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={awareness.imageSrc} alt={awareness.imageAlt} className="h-auto w-full rounded-2xl object-cover" />
+            <img
+              src={awareness.imageSrc}
+              alt={awareness.imageAlt}
+              className="h-auto w-full rounded-2xl object-cover"
+            />
           ) : (
             <WomenHoldingHands />
           )}
@@ -170,7 +198,7 @@ function NewYearBanner() {
   return (
     <section
       aria-labelledby="new-year-heading"
-      className="scene-new-year relative hidden new-year:block overflow-hidden border-b border-line text-center"
+      className="scene-new-year relative hidden overflow-hidden border-b border-line text-center new-year:block"
     >
       {sparkles.map(([left, top, size, delay]) => (
         <svg
@@ -182,7 +210,10 @@ function NewYearBanner() {
           aria-hidden="true"
           style={{ left: `${left}%`, top: `${top}%`, animationDelay: `${delay}s` }}
         >
-          <path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor" />
+          <path
+            d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z"
+            fill="currentColor"
+          />
         </svg>
       ))}
       <div className="relative mx-auto max-w-content px-5 py-14 md:px-8 md:py-24">

@@ -28,13 +28,30 @@ function Sleigh() {
         fill="none"
       />
       <circle cx="123" cy="32" r="4.5" fill="#ff3b3b" />
-      <path d="M86 62 L98 82 M78 64 L86 82 M54 62 L42 80 M62 64 L54 84" stroke="#6b4230" strokeWidth="4" strokeLinecap="round" />
-      <path d="M44 48 Q36 44 38 38" stroke="#6b4230" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path
+        d="M86 62 L98 82 M78 64 L86 82 M54 62 L42 80 M62 64 L54 84"
+        stroke="#6b4230"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M44 48 Q36 44 38 38"
+        stroke="#6b4230"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
       {/* harness */}
       <path d="M94 52 Q130 64 150 58" stroke="#e9c46a" strokeWidth="2" fill="none" />
       {/* sleigh */}
       <path d="M148 48 H268 Q290 48 288 30 Q284 58 258 66 H160 Q148 64 148 48Z" fill="#d33f3f" />
-      <path d="M144 76 H270 Q294 76 294 54" stroke="#e9c46a" strokeWidth="4" strokeLinecap="round" fill="none" />
+      <path
+        d="M144 76 H270 Q294 76 294 54"
+        stroke="#e9c46a"
+        strokeWidth="4"
+        strokeLinecap="round"
+        fill="none"
+      />
       <path d="M172 66 V76 M250 66 V76" stroke="#e9c46a" strokeWidth="3" />
       {/* Santa and sack */}
       <ellipse cx="256" cy="40" rx="18" ry="16" fill="#9a6b43" />
