@@ -13,6 +13,20 @@ export interface Blog {
 
 export const blogs: Blog[] = [
   {
+    id: "shared-springboot-lib",
+    tag: "JAVA · SPRING BOOT",
+    readingTime: 10,
+    blogPath: "/blog/shared-springboot-lib",
+    date: "2027-01-02",
+    imageAlt:
+      "The email code moving from the Email API into a shared mail starter that any app can use",
+    imageUrl: "/blog/shared-springboot-lib/cover.png",
+    summary:
+      "How I pulled the email code out of my Email API into a Spring Boot starter, and which parts were me and which were AI.",
+    title: "Learning by building: my first Spring Boot starter 📦",
+    pinned: true,
+  },
+  {
     id: "ai-deep-dives",
     tag: "AI · LEARNING",
     readingTime: 6,

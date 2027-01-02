@@ -566,6 +566,41 @@ a:hover {
   color: var(--color-soft);
 }
 
+.post-content .callout {
+  margin: 6px 0 28px;
+  padding: 18px 22px 2px;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  background: var(--color-card);
+}
+
+.post-content .table-scroll {
+  margin: 0 0 28px;
+  overflow-x: auto;
+}
+
+.post-content table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--color-body);
+}
+
+.post-content th,
+.post-content td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.post-content th {
+  color: var(--color-text);
+  font-weight: 500;
+}
+
 @media (max-width: 767px) {
   .post-content p {
     font-size: 17px;

@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Sample market report (made-up data)</title>
+    <style>
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background-color: #f4f7f6;
+        margin: 0;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: #ffffff;
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        border: 1px solid #e0e0e0;
+      }
+
+      .header {
+        background-color: #1a73e8;
+        color: #ffffff;
+        padding: 20px;
+        text-align: center;
+      }
+
+      .content {
+        padding: 25px;
+      }
+
+      .card {
+        border: 1px solid #f0f0f0;
+        border-left: 4px solid #1a73e8;
+        padding: 15px;
+        margin-bottom: 15px;
+        background-color: #fafafa;
+      }
+
+      .card h3 {
+        margin-top: 0;
+        color: #333;
+        font-size: 16px;
+        text-transform: uppercase;
+      }
+
+      .price-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 5px;
+      }
+
+      .label {
+        color: #666;
+        font-size: 14px;
+      }
+
+      .value {
+        font-weight: bold;
+        color: #111;
+      }
+
+      .footer {
+        background-color: #f1f3f4;
+        color: #777;
+        font-size: 12px;
+        text-align: center;
+        padding: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h2 style="margin: 0">Weekly Market Insights</h2>
+      </div>
+      <div class="content">
+        <div class="card">
+          <h3>ACME</h3>
+          <div class="price-row">
+            <span class="label">Current Open:</span>
+            <span class="value">$75.40</span>
+          </div>
+          <div class="price-row">
+            <span class="label">1 Month Ago:</span>
+            <span class="value">$70.20</span>
+          </div>
+          <div class="price-row">
+            <span class="label">% Change:</span>
+            <span class="value">7.41%</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>GLOBEX</h3>
+          <div class="price-row">
+            <span class="label">Current Open:</span>
+            <span class="value">$142.10</span>
+          </div>
+          <div class="price-row">
+            <span class="label">1 Month Ago:</span>
+            <span class="value">$150.35</span>
+          </div>
+          <div class="price-row">
+            <span class="label">% Change:</span>
+            <span class="value">-5.49%</span>
+          </div>
+        </div>
+
+        <div class="card" style="border-left-color: #34a853">
+          <h3>Forex: USDZAR</h3>
+          <div class="price-row">
+            <span class="label">Opening Price:</span>
+            <span class="value">R 18.45</span>
+          </div>
+        </div>
+      </div>
+      <div class="footer">
+        Powered by 4:Nodes • <span>January 02, 2027</span><br />Sample with made-up data
+      </div>
+    </div>
+  </body>
+</html>
