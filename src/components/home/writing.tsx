@@ -5,7 +5,7 @@ import { blogs } from "@/data/blogs";
 import SeasonalText from "@/components/seasonalText";
 
 function Writing() {
-  const pinned = blogs.filter((blog) => blog.pinned).sort((a, b) => b.date.localeCompare(a.date));
+  const latest = [...blogs].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
   return (
     <Section id="writing" className="flex flex-col gap-2 md:gap-6">
@@ -22,7 +22,7 @@ function Writing() {
         valentines="Posts written with love and far too many commits."
       />
       <div className="flex flex-col">
-        {pinned.map((post) => (
+        {latest.map((post) => (
           <PostRow key={post.id} post={post} />
         ))}
       </div>
