@@ -12,7 +12,7 @@ function page() {
       imgUrl="/blog/shared-springboot-lib/cover.png"
       title="Learning by building: my first Spring Boot starter 📦"
       summary="How I pulled the email code out of my Email API into a Spring Boot starter, and which parts were me and which were AI."
-      alt="The email code moving from the Email API into a shared mail starter that any app can use"
+      alt="A package box for the shared mail starter, surrounded by MailService, templates, models and config"
     >
       <h2>📬 Where this came from</h2>
       <p>In my <a href="/blog/email-api">last post about the Email API</a> I said that service was meant to grow: whenever a side project needed to send something, it would get an endpoint and a template there.</p>
