@@ -23,7 +23,7 @@ export const blogs: Blog[] = [
     imageUrl: "/blog/shared-springboot-lib/cover.png",
     summary:
       "How I pulled the email code out of my Email API into a Spring Boot starter, and which parts were me and which were AI.",
-    title: "Learning by building: my first Spring Boot starter 📦",
+    title: "Pack it up: turning my email code into a starter 📬",
     pinned: true,
   },
   {

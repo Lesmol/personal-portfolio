@@ -10,7 +10,7 @@ function page() {
     <PostLayout
       id="shared-springboot-lib"
       imgUrl="/blog/shared-springboot-lib/cover.png"
-      title="Learning by building: my first Spring Boot starter 📦"
+      title="Pack it up: turning my email code into a starter 📬"
       summary="How I pulled the email code out of my Email API into a Spring Boot starter, and which parts were me and which were AI."
       alt="A package box for the shared mail starter, surrounded by MailService, templates, models and config"
     >
